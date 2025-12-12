@@ -1,4 +1,10 @@
 #!/bin/bash
+# Footprint/Harvest.sh
+
+# Description   : This script automates data harvesting using theHarvester tool for a specified target, allowing users to choose the level of information gathering and compiling results from multiple sources.
+# Developer     : Sorathiya Viral (Sileosec)
+# Version       : 1.0
+# Date          : 10-Jun-2024
 
 # Color definitions
 RED="\e[31m"

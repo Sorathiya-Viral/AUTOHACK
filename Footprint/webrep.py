@@ -1,3 +1,10 @@
+# Footprint/webrep.py
+
+# Description   : This script fetches and parses web page data from Netcraft for a specified domain, handling HTTP 403 errors with an exponential backoff strategy to avoid being blocked.
+# Developer     : Sorathiya Viral (Sileosec)
+# Version       : 1.0
+# Date          : 15-Jun-2024
+
 import requests
 from bs4 import BeautifulSoup
 import time

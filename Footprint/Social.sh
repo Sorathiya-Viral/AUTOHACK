@@ -1,4 +1,10 @@
 #!/bin/bash
+# Footprint/Social.sh
+
+# Description   : This script generates social media search links for a specified target name and domain, allowing users to quickly access various social media platforms to gather information about the target.
+# Developer     : Sorathiya Viral (Sileosec)
+# Version       : 1.0
+# Date          : 12-Jun-2024
 
 # Color definitions
 RED="\e[31m"

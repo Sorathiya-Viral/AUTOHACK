@@ -1,4 +1,11 @@
 #!/bin/bash
+# Anonsurf.sh
+
+# Description   : Automates the installation and management of AnonSurf on Debian-based systems
+# Developer     : Sorathiya Viral (Sileosec)
+# Version       : v2.0
+# Date          : 12-Dec-2024
+
 
 # Define color codes
 RED="\e[31m"

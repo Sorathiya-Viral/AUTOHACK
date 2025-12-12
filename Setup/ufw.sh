@@ -1,9 +1,11 @@
 #!/bin/bash
+# ufw.sh
 
-# UFW Configuration Script
-# This script handles UFW configuration, status display, and open ports.
-# Author: Your Name
-# Date: YYYY-MM-DD
+# Description   : Script to configure and manage UFW firewall settings on Debian-based systems
+# Developer     : Sorathiya Viral (Sileosec)
+# Version       : v2.0
+# Date          : 12-Dec-2024
+
 
 # Define color codes
 RED="\e[31m"

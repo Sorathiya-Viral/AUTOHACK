@@ -1,4 +1,11 @@
 #!/bin/bash
+# look.sh
+
+# Description   : Script to copy assets, set fonts, and add terminal banners for various desktop environments
+# Developer     : Sorathiya Viral (Sileosec)
+# Version       : v2.0
+# Date          : 10-Jun-2024
+
 
 # Exit immediately if a command exits with a non-zero status
 set -e

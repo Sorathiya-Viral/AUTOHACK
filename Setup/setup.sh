@@ -1,4 +1,11 @@
 #!/bin/bash
+# setup.sh
+
+# Description   : Main setup script for system information, updates, software installation, and Anonsurf management
+# Developer     : Sorathiya Viral (Sileosec)
+# Version       : v2.0
+# Date          : 12-Dec-2024
+
 
 # Define color codes
 RED="\e[31m"

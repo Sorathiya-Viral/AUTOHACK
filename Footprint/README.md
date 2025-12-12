@@ -116,7 +116,6 @@
     - BYOD Weaknesses : Assess security of employee devices and outdated policies
 
 
-
     # Files and Metadata
 
     - Metadata Scraping : Extract metadata (eg, GPS tags, author info) from files

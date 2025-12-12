@@ -1,3 +1,12 @@
+# Footprint/Dork.py
+
+# Description   : This script performs Google dorking based on a target name and domain, generating various search queries to find sensitive information.It supports multiple search engines and allows saving the generated queries to a JSON file.
+# Developer     : Sorathiya Viral (Sileosec)
+# Version       : 1.0
+# Date          : 10-Jun-2024
+
+
+# Import necessary modules
 import json
 import sys
 import argparse

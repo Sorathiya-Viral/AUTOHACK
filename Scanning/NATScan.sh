@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# Scanning/NATScan.sh
+
+# Description   : Automated Network Scanning Script using Nmap
+# Developer     : Sorathiya Viral (Sileosec)
+# Version       : 2.0
+# Date          : 07-Aug-2024
+
 
 set -euo pipefail
 IFS=$'\n\t'

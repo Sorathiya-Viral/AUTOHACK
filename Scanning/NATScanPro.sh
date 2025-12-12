@@ -1,4 +1,10 @@
 #!/usr/bin/env bash
+# Scanning/NATScanPro.sh
+
+# Description   : Advanced Automated Network Scanning Script using Nmap with Stealth/Evasion Techniques
+# Developer     : Sorathiya Viral (Sileosec)
+# Version       : 4.0
+# Date          : 17-Aug-2024
 
 set -uo pipefail
 IFS=$'\n\t'

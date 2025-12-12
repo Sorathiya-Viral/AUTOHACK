@@ -1,3 +1,10 @@
+# Footprint/Weblink.py
+
+# Description   : This script generates a comprehensive list of web service links for a given domain and target name, covering security tools, MXToolbox queries, Netcraft queries, and business intelligence platforms. It formats the output with colors for better readability and allows saving the links to a JSON file.
+# Developer     : Sorathiya Viral (Sileosec)
+# Version       : 1.0
+# Date          : 12-Jun-2024
+
 import json
 import urllib.parse
 import logging

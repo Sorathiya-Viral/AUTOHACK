@@ -1,4 +1,11 @@
 #!/bin/bash
+# Footprint/Footprint.sh
+
+# Description   : This script automates the footprinting process by installing necessary tools, gathering target information, and executing various sub-scripts for reconnaissance.
+# Developer     : Sorathiya Viral (Sileosec)
+# Version       : 1.0
+# Date          : 10-Jun-2024
+
 
 # Color definitions
 RED="\e[31m"

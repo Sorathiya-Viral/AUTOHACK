@@ -1,4 +1,10 @@
 #!/bin/bash
+# Footprint/WebOS.sh
+
+# Description   : This script performs web OS detection on a specified domain using Nmap, extracting and displaying the operating system guesses from the scan results.
+# Developer     : Sorathiya Viral (Sileosec)
+# Version       : 1.0
+# Date          : 15-Jun-2024
 
 # Color definitions
 RED="\e[31m"
