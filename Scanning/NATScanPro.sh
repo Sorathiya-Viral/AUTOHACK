@@ -99,7 +99,8 @@ CYAN="\033[36m"
 RESET="\033[0m"
 
 # ====== Output Directories ======
-OUTPUT_DIR="./Output"
+# OUTPUT_DIR="./Output"
+OUTPUT_DIR="$HOME/Output"
 XML_OUTPUT_DIR="$OUTPUT_DIR/Xml"
 HTML_OUTPUT_DIR="$OUTPUT_DIR/Web_View"
 COMMAND_LOG="$OUTPUT_DIR/command_log.txt"
@@ -414,7 +415,7 @@ while true; do
             checklist+=("$idx" "${scan[group]} - ${scan[desc]}" "OFF")
         done
 
-        selected=$(whiptail --separate-output --checklist "Select scans to run:" 24 80 16 \
+        selected=$(whiptail --separate-output --checklist "Select scans to run:" 25 100 20 \
             "${checklist[@]}" 3>&1 1>&2 2>&3)
         clear
         if [ -z "$selected" ]; then

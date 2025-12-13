@@ -147,8 +147,12 @@ for SOURCE in "${SOURCES[@]}"; do
     fi
 done
 
+# Remmove White spaces from TARGET_NAME and TARGET_DOMAIN for filename
+SAFE_TARGET_NAME="${TARGET_NAME// /_}"
+SAFE_TARGET_DOMAIN="${TARGET_DOMAIN// /_}"
+
 # Prepare the output file with a dynamic name
-OUTPUT_FILE="Output/${TARGET_NAME}_${TARGET_DOMAIN}_harvested_data.md"  # Change to .md for Markdown
+OUTPUT_FILE="$HOME/Output/${SAFE_TARGET_NAME}_${SAFE_TARGET_DOMAIN}_harvested_data.md"  # Change to .md for Markdown
 {
     echo -e "# Combined results for ${TARGET_NAME} (${TARGET_DOMAIN})\n"
 

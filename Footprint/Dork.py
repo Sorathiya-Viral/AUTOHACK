@@ -13,6 +13,7 @@ import argparse
 import logging
 import urllib.parse
 import time
+from pathlib import Path
 import os
 
 RED = "\033[31m"
@@ -177,7 +178,11 @@ def perform_google_dorking(target_name, domain, search_engine):
     save_links = input("\nDo you want to save these links to a file ? (yes/no): ").strip().lower()
     if save_links == 'yes':
         try:
-            output_file = f'Output/{target_name}_{domain}_dork_queries.json'
+            # Remove whitespaces from target_name and domain for filename
+            safe_target_name = target_name.replace(" ", "_")
+            safe_domain = domain.replace(" ", "_")
+            # output_file = f'Output/{target_name}_{domain}_dork_queries.json'
+            output_file = Path.home() / "Output" / f"{safe_target_name}_{safe_domain}_dork_queries.json"
             with open(output_file, 'w') as f:
                 json.dump({"queries": full_links}, f, indent=4)
             logging.info(f"Queries saved to {output_file} with {len(full_links)} queries.")
@@ -194,8 +199,10 @@ def perform_google_dorking(target_name, domain, search_engine):
 
 if __name__ == "__main__":
     # Ensure the Output directory exists
-    os.makedirs('Output', exist_ok=True)
-    
+    home_output_dir = Path.home() / "Output"
+    home_output_dir.mkdir(parents=True, exist_ok=True)
+
+    # Parse command-line arguments
     parser = argparse.ArgumentParser(description='Perform Google dorking for a target name and domain.')
     parser.add_argument('target_name', help='The target name to search for.')
     parser.add_argument('domain', help='The domain to search in.')

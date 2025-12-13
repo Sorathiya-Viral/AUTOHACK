@@ -1,5 +1,3 @@
-# Copyright by Sye@2025
-
 ## Network Scanning Modules Automatoin Setup
 
 #### 1. User Input

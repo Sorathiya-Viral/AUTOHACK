@@ -8,6 +8,7 @@
 import json
 import urllib.parse
 import logging
+from pathlib import Path
 import os
 import argparse
 import time  # Import the time module for sleep functionality
@@ -158,7 +159,9 @@ def generate_links(domain_name, target_name):
 
 if __name__ == "__main__":
     # Ensure the Output directory exists
-    os.makedirs('Output', exist_ok=True)
+    # os.makedirs('Output', exist_ok=True)
+    home_output_dir = Path.home() / "Output"
+    home_output_dir.mkdir(parents=True, exist_ok=True)
 
     # Argument parser for command-line arguments, ensuring required arguments are provided
     parser = argparse.ArgumentParser(description='Generate web service links for a given domain and target name.')
@@ -178,7 +181,13 @@ if __name__ == "__main__":
     # Optionally save links to a file
     save_links = input("\nDo you want to save these links to a file? (yes/no): ").strip().lower()
     if save_links == 'yes':
-        output_file = f'Output/{args.target_name}_{args.domain_name}_weblinks.json'
+
+        # Remove whitespaces from target_name and domain_name for filename
+        safe_target_name = args.target_name.replace(" ", "_")
+        safe_domain_name = args.domain_name.replace(" ", "_")
+
+        # output_file = f'Output/{args.target_name}_{args.domain_name}_weblinks.json'
+        output_file = Path.home() / "Output" / f"{safe_target_name}_{safe_domain_name}_weblinks.json"
         with open(output_file, 'w') as f:
             json.dump({"links": links}, f, indent=4)
             logging.info(f"Links saved to {output_file} with {len(links)} links.")

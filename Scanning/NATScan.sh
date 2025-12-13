@@ -107,7 +107,8 @@ RESET="\033[0m"
 
 
 # Ensure output directories exist
-OUTPUT_DIR="./Output"
+# OUTPUT_DIR="./Output"
+OUTPUT_DIR="$HOME/Output"
 XML_OUTPUT_DIR="$OUTPUT_DIR/Xml"
 HTML_OUTPUT_DIR="$OUTPUT_DIR/Web_View"
 mkdir -p "$XML_OUTPUT_DIR" "$HTML_OUTPUT_DIR"

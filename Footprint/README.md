@@ -1,6 +1,4 @@
-# Copyright by Sye@2025
-
-## Footprinting Modules Automatoin Setup
+# Footprinting Modules Automatoin Setup
 
 1. Take Input for Domain / Target / Website / Organization / Individual / Aliases
 
