@@ -51,7 +51,6 @@ env*/
 
 # Common venv subdirs
 bin/
-Scripts/
 Lib/
 lib/
 lib64/
@@ -122,3 +121,21 @@ secrets.json
 *.nmap
 *.pcap
 *.cap
+*.sqlite
+*.sqlite3
+*.jpeg
+*.jpg
+*.svg
+*.png
+*.gif
+*.bmp
+*.mp4
+*.mp3
+*.avi
+*.mov
+*.mkv
+*.zip
+*.tar.gz
+*.rar
+*.7z
+*.iso
