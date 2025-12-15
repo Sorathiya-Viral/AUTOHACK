@@ -15,22 +15,9 @@ Advance automation stand-alone shell script that can be used on most linux based
 3. XFCE
 4. MATE
 
-## Includes / Workflow ..
+## Includes ..
 
-1. **Detect System info + Print**
-
-    + System Name
-    + System Type
-    + Version
-    + Kernel
-    + Default Shell
-    + Desktop Environment + Version
-    + Disk/Device Info
-    + IP Info
-    + Network Info
-    + User Info
-
-
+1. **Detect Required System info + Print**
 2. **Update System ( According to system packets manager )**
 
     + apt
@@ -62,15 +49,11 @@ Advance automation stand-alone shell script that can be used on most linux based
         - `sudo zypper refresh`
         - `sudo zypper update -y`
         - `sudo zypper clean -a`
-    
-    + **After successful update always reboot**
-
 
 3. **Required Utilities/Software/Tools installation**
 
-    - Via Package Managers ( As per system info and DE )
+    - Via System's Package Managers
         
-        + ufw
         + figlet
         + lolcat
         + zsh
@@ -94,7 +77,6 @@ Advance automation stand-alone shell script that can be used on most linux based
     - Direct Downloads
 
         + brave browser
-        + anonsurf ( if custom needed )
 
 
 4. **Security Wizard**
@@ -102,6 +84,16 @@ Advance automation stand-alone shell script that can be used on most linux based
     - Firewall Setup
 
         + Configure with normal rules
+
+            ```shell
+            sudo ufw enable
+            sudo ufw default deny incoming
+            sudo ufw default allow outgoing
+            sudo ufw logging on low
+            sudo ufw reload
+            ```
+
+        + Configure with harden rules
 
             ```shell
             sudo ufw enable
@@ -115,7 +107,6 @@ Advance automation stand-alone shell script that can be used on most linux based
             sudo ufw reload
             ```
 
-        + Configure with harden rules
         + Reset configuration
 
             ```shell
@@ -148,16 +139,7 @@ Advance automation stand-alone shell script that can be used on most linux based
     - Check & Copy Assets
 
         + Fonts
-
-        From : `Assets/Fonts/`
-        <br>
-        To : `/usr/share/fonts/{truetype,opentype}/myFonts/` or `/usr/local/share/fonts/myFonts/` 
-
         + Wallpapers
-
-        From : `Assets/Wallpaper`
-        <br>
-        To `/usr/share/backgrounds/myWallpaper/` or `/usr/local/share/backgrounds/myWallpaper/`
 
     - Set Fonts & size ( Differ as per detected DE )
 
@@ -174,3 +156,126 @@ Advance automation stand-alone shell script that can be used on most linux based
         figlet -f term "{user_tagline}" | lolcat
         # Banner Printing Over
         ```
+
+## Workflow ..
+
+1. Script Startup / Script Verification wizard
+
+    - [Log_Satrt] - Silent log started
+    - [Detect] System information (Computer name, Current username, OS distribution, Desktop environment, Package manager, System type, Version, Kernel, Disk usage, Ram usage, IP Address) [Done]/[Failed]/[Error]
+    - [Print] Detected Details in rounded modern responsive table (first column text right aligned) [Done]
+    - [Verify] Required utilities or tools exist to run script ? (*whiptail*,*ufw* via system package manager) [Done]/[Failed]/[Error]/[Exist]
+    - [Verify] Fonts and Wallpaper exist under script directory `Assets/Fonts`, `Assets/Wallpapers` ? [Done]/[Failed]/[Error]/[Exist]
+    - [Verify] Same font and Wallpaper exist under anyof the following directory ? [Done]/[Failed]/[Error]/[Exist]
+        
+        + `/usr/local/share/fonts/{truetype,opentype}/myFonts/`
+        + `/usr/share/fonts/{truetype,opentype}/myFonts/`
+        + `~/.local/share/fonts/`
+        + `~/Pictures/myWall/`
+    
+    - [Sync] Sync wallpaper and fonts if needed ? [Done]/[Failed]/[Error]/[Exist]
+    - [Verify] wallpaper and fonts sync ? [Done]/[Failed]/[Error]
+    - [Over] Script verification wizard over - where these is being called
+    - [Print] Staring Menu ... Animation ... ( Only show on normal startup by ./setup.sh ) (no --args)
+
+2. Whiptail Main Menu
+
+    - [OPT1] Update, Cleanup & Reboot System (--update)
+
+        + [Load] Script Verification wizard [Done][Failed]/[Error][Verified] - Continue only if Pass
+
+        + [Check] Checking for updates via system package manager [No_Update]/[Upgrading] - [Y/N]
+        + [Upgrade] Updating system system package manager [Done]/[Upgraded]
+        + [Clean] Cleaning system via system package manager [Done]/[Cleaned]
+        + [Reboot] Restarting system [Y/N]
+        + [BACK] Terminal > Press enter to return
+
+    - [OPT2] Choose & Install Tools (--tools)
+
+        + [Load] Script Verification wizard [Done][Failed]/[Error][Verified] - Continue only if Pass
+
+        + Whiptail Multi-Choise Sub-menu (List of tools + description from script tool_array)
+
+            - [OPT1] zsh - modern shell
+            - [OPT2] curl ...
+            - [OPTN] ...
+            - [BACK] return to main menu
+        
+        + [Print] Terminal > Selected Tools 
+        + [Ask] Want to continue with following selected tools ? [Y/N]
+        + [Install] Installing {tool} via system package manager / direct setup ... [Done]/[Failed]/[Error]/[Exist]
+        + [Verify] Verifying selected installtion ... [Done]
+        + [BACK] Terminal > Press enter to return
+
+    - [OPT3] Firewall Wizard (--firewall)
+
+        + [Load] Script Verification wizard [Done][Failed]/[Error][Verified] - Continue only if Pass
+
+        + Whiptail Sub-menu
+
+            - [OPT1] NORMAL : Apply normal firewall rules [Done]/[Failed]/[Error] - [Reload]
+            - [OPT2] HARDEN : Apply hardened firewall rules [Done]/[Failed]/[Error] - [Reload]
+            - [OPT3] RESET  : Reset firewall [Done]/[Failed]/[Error] - [Reload]
+            - [OPT4] STATUS : Show firewall status [Done]/[Failed]/[Error]
+            - [OPT5] PORTS  : Show open ports of system [Done]/[Failed]/[Error]
+            - [OPT6] BACK   : Return to main menu
+
+        + [BACK] Terminal > Press enter to return
+
+    - [OPT4] Personalization Wizard (--look)
+
+        + [Load] Script Verification wizard [Done][Failed]/[Error][Verified] - Continue only if Pass
+
+        + [OPT1] Font Configuration (Whiptail Submenu)
+
+            - [Categories][Silent] Categories fonts from synced font directories : into `monospace` and `normal` fonts [Done]/[Error]/[Warning]
+            - [Array][Silent] Prepare categorized array for normal and monospace font [Done]/[Error]/[Warning]
+
+            - [Print] Terminal > Modern Responsive Rounded Table 1 : Normal fonts with unique specific number to choose
+            - [Print] Terminal > Modern Responsive Rounded Table 2 : Monospace fonts with unique specific number to choose
+            - [Print] Terminal > Modern Responsive Rounded Table 3 : Where to set (Interface, Document, Monospace, Titlebar) with unique specific number to choose
+            - [Print] Terminal > Modern Responsive Rounded Table 4 : Font size from 15 to 18 with order number 15 to 18 so that user choose only from 15 to 18
+
+            - [Ask] Font-Family (option number)
+            - [Ask] Where to Apply (option number)
+            - [Ask] Font Size (option number)
+
+            - [Verify] Font-family order number with where to apply (as per system DE support) [Applicable]/[Not_Applicable]
+            - [Verify] Font-size | Default 15 [Pass][Fallback]
+            - [Print] Selected Font-Family_Font-Size, Where-to-Apply
+            - [Ask] Want to go with following setting ? [Y/N] [Done][Error]/[Failed]
+            - [BACK] Terminal > Press enter to return
+        
+        + [OPT2] Wallpaper Configuration (Whiptail Submenu)
+
+            - [List] Whiptail Submenu (List wallpaper from synced wallpaper folder)
+            - [Apply] Applying Wallpaper to background [Done][Failed]/[Error]
+            - [BACK] Terminal > Press enter to return
+        
+        + [OPT3] Back to main menu
+
+
+    - [OPT5] AnonSurf Wizard (Parrot OS Only) (--anonsurf)
+
+        + [Load] Script Verification wizard [Done][Failed]/[Error][Verified] - Continue only if Pass
+
+        + Whiptail Submenu
+
+            - [OPT1] START     : Start Anonsurf [Done]/[Failed]/[Error]
+            - [OPT2] STOP      : Stop Anonsurf [Done]/[Failed]/[Error]
+            - [OPT3] CHANGE IP : Change Tor Identity [Done]/[Failed]/[Error]
+            - [OPT4] STATUS    : Show Status [Done]/[Failed]/[Error]
+            - [OPT5] MYIP      : Check Tor IP [Done]/[Failed]/[Error]
+            - [OPT6] BOOT-ON   : Enable at boot [Done]/[Failed]/[Error]
+            - [OPT7] BOOT-OFF  : Disable at boot [Done]/[Failed]/[Error]
+            - [OPT8] BACK      : Return to main menu [Done]/[Failed]/[Error]
+
+        + [BACK] Terminal > Press enter to return
+
+    - [OPT6] View Logs (--logs) Using less
+    - [OPT7] System Information (--sysinfo)
+
+        + [Load] Script Verification wizard [Done][Failed]/[Error][Verified]
+        + [BACK] Terminal > Press enter to return
+
+    - [OPT0] Terminate Program / EXIT [Log_End]
