@@ -157,6 +157,7 @@ Advance automation stand-alone shell script that can be used on most linux based
         # Banner Printing Over
         ```
 
+```md
 ## Workflow ..
 
 1. Script Startup / Script Verification wizard
@@ -279,3 +280,5 @@ Advance automation stand-alone shell script that can be used on most linux based
         + [BACK] Terminal > Press enter to return
 
     - [OPT0] Terminate Program / EXIT [Log_End]
+
+```
