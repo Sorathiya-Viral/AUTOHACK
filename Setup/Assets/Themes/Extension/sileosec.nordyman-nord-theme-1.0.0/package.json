@@ -1,0 +1,28 @@
+{
+    "name": "nordyman-nord-theme",
+    "displayName": "Nordyman Theme",
+    "description": "Nordyman Theme is a dark theme for Visual Studio Code based on the Nord color palette. It provides a clean and modern look for your coding environment, with a focus on readability and aesthetics.",
+    "version": "1.0.0",
+    "publisher": "sileosec",
+    "license": "MIT",
+    "engines": {
+        "vscode": "^1.43.0"
+    },
+    "categories": [
+        "Themes"
+    ],
+    "keywords": [
+        "theme",
+        "nord",
+        "dark"
+    ],
+    "contributes": {
+        "themes": [
+            {
+                "label": "Nordyman Dark",
+                "uiTheme": "vs-dark",
+                "path": "./themes/nordyman-dark.json"
+            }
+        ]
+    }
+}
