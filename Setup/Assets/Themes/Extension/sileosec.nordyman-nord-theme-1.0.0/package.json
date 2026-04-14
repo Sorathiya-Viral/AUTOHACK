@@ -22,6 +22,11 @@
                 "label": "Nordyman Dark",
                 "uiTheme": "vs-dark",
                 "path": "./themes/nordyman-dark.json"
+            },
+            {
+                "label": "Nordyman",
+                "uiTheme": "vs-dark",
+                "path": "./themes/nordyman.json"
             }
         ]
     }
