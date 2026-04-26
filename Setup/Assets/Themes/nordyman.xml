@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+ This file is part of GtkSourceView
+
+ Copyright (C) 2026-2027 Sileosec Private Limited @ Sorathiya-Viral
+
+ GtkSourceView is free software; you can redistribute it and/or
+ modify it under the terms of the GNU Lesser General Public
+ License as published by the Free Software Foundation; either
+ version 2.1 of the License, or (at your option) any later version.
+
+ GtkSourceView is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ Lesser General Public License for more details.
+
+ You should have received a copy of the GNU Lesser General Public License
+ along with this library; if not, see <http://www.gnu.org/licenses/>.
+
+ Nordyman is an enterprise-grade syntax highlighting and editor theme designed for prolonged focus and professional software development.
+ Inspired from Nord Theme
+-->
+
+<style-scheme id="nordyman" _name="Nordyman" version="1.0">
+  <author>Sileosec Private Limited</author>
+  <_description>An exhaustive, dark, eye-friendly Nordic theme covering core globals and extensive language bindings.</_description>
+
+  <!-- Colors -->
+  <color name="nord0_origin"              value="#1A232B"/>
+  <color name="nord0_custom"              value="#1d212a"/> 
+  <color name="nord0_base"                value="#2e3440"/> 
+  <color name="nord0_pattern"             value="#20282F"/>
+  <color name="nord1"                     value="#3b4252"/> 
+  <color name="nord2"                     value="#434c5e"/> 
+  <color name="nord3"                     value="#4c566a"/> 
+  <color name="nord3_comment"             value="#646E82"/> 
+  <color name="nord4"                     value="#d8dee9"/> 
+  <color name="nord5"                     value="#e5e9f0"/> 
+  <color name="nord6"                     value="#eceff4"/> 
+  <color name="nord7"                     value="#8fbcbb"/> 
+  <color name="nord8"                     value="#88c0d0"/> 
+  <color name="nord9"                     value="#81a1c1"/> 
+  <color name="nord10"                    value="#5e81ac"/> 
+  <color name="nord11"                    value="#bf616a"/> 
+  <color name="nord12"                    value="#d08770"/> 
+  <color name="nord13"                    value="#ebcb8b"/> 
+  <color name="nord14"                    value="#a3be8c"/> 
+  <color name="nord15"                    value="#b48ead"/> 
+
+  <!-- Global Settings -->
+  <style name="text"                      foreground="nord4" background="nord0_origin"/>
+  <style name="selection"                 background="nord2"/>
+  <style name="selection-unfocused"       background="nord1"/>
+  <style name="cursor"                    foreground="nord8" background="nord8"/>
+  <style name="secondary-cursor"          foreground="nord0_base" background="nord13"/>
+  <style name="current-line"              background="nord0_base"/>
+  <style name="line-numbers"              foreground="nord3_comment" background="nord0_base"/>
+  <style name="current-line-number"       foreground="nord6" background="nord0_base" bold="true"/>
+  <style name="draw-spaces"               foreground="nord3"/>
+  <style name="right-margin"              foreground="nord3" background="nord0_base"/>
+  <style name="background-pattern"        background="nord0_pattern"/>
+
+  <!-- Bracket Matching -->
+  <style name="bracket-match"             foreground="nord6" background="nord2" bold="true"/>
+  <style name="bracket-mismatch"          foreground="nord11" background="nord1" bold="true" underline="error"/>
+  <!-- Search Matching -->
+  <style name="search-match"              foreground="nord0_custom" background="nord13"/>
+  <!-- Bookmarks (placeholder) -->
+  <style name="bookmark"                  background="nord2"/>
+
+  <!-- Comments -->
+  <style name="def:comment"               foreground="nord3_comment" italic="true"/>
+  <style name="def:shebang"               foreground="nord3_comment" italic="true" bold="true"/>
+  <style name="def:doc-comment"           foreground="nord3_comment" italic="true"/>
+  <style name="def:doc-comment-element"   foreground="nord10" bold="true"/>
+
+  <!-- Constants, Variables and Identifiers -->
+  <style name="def:constant"              foreground="nord4"/>
+  <style name="def:variable"              foreground="nord4"/>
+  <style name="def:identifier"            foreground="nord4"/>
+  <style name="def:special-constant"      foreground="nord12"/>
+
+  <!-- Strings, Characters and Numbers -->
+  <style name="def:string"                foreground="nord14"/>
+  <style name="def:character"             foreground="nord14"/>
+  <style name="def:special-char"          foreground="nord13"/>
+  <style name="def:number"                foreground="nord15"/>
+  <style name="def:floating-point"        foreground="nord15"/>
+  <style name="def:base-n-integer"        foreground="nord15"/>
+  <style name="def:complex"               foreground="nord15"/>
+  <style name="def:boolean"               foreground="nord9"/>
+
+  <!-- Keywords, Statements, Operators, Builtins and Functions -->
+  <style name="def:keyword"               foreground="nord9"/>
+  <style name="def:statement"             foreground="nord9"/>
+  <style name="def:operator"              foreground="nord9"/>
+  <style name="def:builtin"               foreground="nord8"/>
+  <style name="def:function"              foreground="nord8"/>
+
+  <!-- Types, Classes, Namespaces and Interfaces -->
+  <style name="def:type"                  foreground="nord7"/>
+  <style name="def:class"                 foreground="nord7" bold="true"/>
+  <style name="def:namespace"             foreground="nord7"/>
+  <style name="def:interface"             foreground="nord7" italic="true"/>
+
+  <!-- Preprocessor, Includes, Macros and Annotations -->
+  <style name="def:preprocessor"          foreground="nord10"/>
+  <style name="def:inclusion"             foreground="nord10"/> 
+  <style name="def:macro"                 foreground="nord8"/>
+  <style name="def:annotation"            foreground="nord12"/>
+  <style name="def:error"                 foreground="nord11" underline="error"/>
+  <style name="def:warning"               foreground="nord13" underline="single"/>
+  <style name="def:note"                  foreground="nord12" bold="true"/>
+  <style name="def:underlined"            underline="single"/>
+  <style name="def:net-address"           foreground="nord8" underline="single"/>
+
+  <!-- C / C++ -->
+  <style name="c:preprocessor"            foreground="nord10" bold="true"/>
+  <style name="c:included-file"           foreground="nord14"/>
+  <style name="c:common-defines"          foreground="nord8" bold="true"/>
+  <style name="c:storage-class"           foreground="nord9"/>
+  <style name="cpp:class"                 foreground="nord7" bold="true"/>
+  <style name="cpp:namespace"             foreground="nord7"/>
+  <style name="cpp:boolean"               foreground="nord9"/>
+
+  <!-- Python -->
+  <style name="python:builtin-function"   foreground="nord8"/>
+  <style name="python:builtin-object"     foreground="nord7"/>
+  <style name="python:module-handler"     foreground="nord9"/>
+  <style name="python:special-variable"   foreground="nord4"/>
+  <style name="python:string-conversion"  foreground="nord13"/>
+  <style name="python:format-spec"        foreground="nord12"/>
+  <style name="python:decorator"          foreground="nord12" bold="true"/>
+
+  <!-- Rust -->
+  <style name="rust:macro"                foreground="nord8" bold="true"/>
+  <style name="rust:lifetime"             foreground="nord12"/>
+  <style name="rust:attribute"            foreground="nord10"/>
+  <style name="rust:type-parameter"       foreground="nord7"/>
+  <style name="rust:trait"                foreground="nord7" italic="true"/>
+  <style name="rust:unsafe-keyword"       foreground="nord11" bold="true"/>
+  <style name="rust:module"               foreground="nord7"/>
+
+  <!-- XML / HTML -->
+  <style name="xml:tag"                      foreground="nord9"/>
+  <style name="xml:tag-name"                 foreground="nord9"/>
+  <style name="xml:element-name"             foreground="nord9"/>
+  <style name="xml:tag-delimiter"            foreground="nord6"/>
+  <style name="xml:attribute-name"           foreground="nord7"/>
+  <style name="xml:attribute-value"          foreground="nord14"/>
+  <style name="xml:entity"                   foreground="nord12"/>
+  <style name="xml:comment"                  foreground="nord3_comment" italic="true"/>
+  <style name="xml:cdata"                    foreground="nord14"/>
+  <style name="xml:cdata-delim"              foreground="nord10" bold="true"/>
+  <style name="xml:processing-instruction"   foreground="nord10" bold="true"/>
+  <style name="xml:doctype"                  foreground="nord10"/>
+  
+  <style name="html:tag"                     foreground="nord9"/>
+  <style name="html:attribute-name"          foreground="nord7"/>
+  <style name="html:attribute-value"         foreground="nord14"/>
+
+  <!-- CSS -->
+  <style name="css:property"              foreground="nord7"/>
+  <style name="css:value"                 foreground="nord14"/>
+  <style name="css:selector"              foreground="nord8" bold="true"/>
+  <style name="css:pseudo-element"        foreground="nord12"/>
+  <style name="css:pseudo-class"          foreground="nord13"/>
+  <style name="css:at-rule"               foreground="nord9"/>
+  <style name="css:color"                 foreground="nord15"/>
+
+  <!-- JavaScript / TypeScript -->
+  <style name="js:object"                 foreground="nord7"/>
+  <style name="js:constructors"           foreground="nord7" bold="true"/>
+  <style name="js:function"               foreground="nord8"/>
+  <style name="js:null-value"             foreground="nord9"/>
+  <style name="ts:type"                   foreground="nord7"/>
+  <style name="ts:interface"              foreground="nord7" italic="true"/>
+
+  <!-- JSON / YAML / TOML -->
+  <style name="json:property-name"        foreground="nord8"/>
+  <style name="yaml:key"                  foreground="nord8"/>
+  <style name="yaml:anchor"               foreground="nord12"/>
+  <style name="yaml:alias"                foreground="nord13"/>
+  <style name="toml:key"                  foreground="nord8"/>
+  <style name="toml:table"                foreground="nord7" bold="true"/>
+
+  <!-- Shell / Bash -->
+  <style name="sh:variable"               foreground="nord4"/>
+  <style name="sh:variable-definition"    foreground="nord4"/>
+  <style name="sh:command"                foreground="nord8"/>
+  <style name="sh:builtin"                foreground="nord8"/>
+  <style name="sh:here-doc-bound"         foreground="nord13" bold="true"/>
+  <style name="sh:subshell"               foreground="nord9"/>
+
+  <!-- Ruby -->
+  <style name="ruby:module-handler"       foreground="nord7"/>
+  <style name="ruby:symbol"               foreground="nord12"/>
+  <style name="ruby:regex"                foreground="nord13"/>
+  <style name="ruby:instance-variable"    foreground="nord4"/>
+  <style name="ruby:class-variable"       foreground="nord4" italic="true"/>
+
+  <!-- PHP -->
+  <style name="php:variable"              foreground="nord4"/>
+  <style name="php:classes"               foreground="nord7"/>
+  <style name="php:function"              foreground="nord8"/>
+  <style name="php:keyword"               foreground="nord9"/>
+
+  <!-- Java / C# -->
+  <style name="java:annotation"           foreground="nord12"/>
+  <style name="java:class"                foreground="nord7" bold="true"/>
+  <style name="java:interface"            foreground="nord7" italic="true"/>
+  <style name="cs:property"               foreground="nord4"/>
+  <style name="cs:attribute"              foreground="nord10"/>
+
+  <!-- Go -->
+  <style name="go:builtin-function"       foreground="nord8"/>
+  <style name="go:builtin-type"           foreground="nord7"/>
+  <style name="go:package"                foreground="nord9"/>
+
+  <!-- SQL -->
+  <style name="sql:keyword"               foreground="nord9" bold="true"/>
+  <style name="sql:type"                  foreground="nord7"/>
+  <style name="sql:function"              foreground="nord8"/>
+
+  <!-- Docker / Make -->
+  <style name="docker:keyword"            foreground="nord9" bold="true"/>
+  <style name="docker:variable"           foreground="nord4"/>
+  <style name="make:target"               foreground="nord8" bold="true"/>
+  <style name="make:variable"             foreground="nord4"/>
+
+  <!-- Headings and scaling -->
+  <style name="def:heading0"              scale="1.4"/>
+  <style name="def:heading1"              scale="1.3"/>
+  <style name="def:heading2"              scale="1.2"/>
+  <style name="def:heading3"              scale="1.1"/>
+
+  <!-- Markdown -->
+  <style name="markdown:header"           foreground="nord8" bold="true"/>
+  <style name="markdown:list-marker"      foreground="nord9"/>
+  <style name="markdown:code-block"       foreground="nord14" background="nord0_base"/>
+  <style name="markdown:inline-code"      foreground="nord14" background="nord0_base"/>
+  <style name="markdown:link-text"        foreground="nord8"/>
+  <style name="markdown:link-destination" foreground="nord9" underline="single"/>
+  <style name="markdown:bold"             foreground="nord6" bold="true"/>
+  <style name="markdown:italic"           foreground="nord6" italic="true"/>
+  <style name="markdown:strikethrough"    foreground="nord11" strikethrough="true"/>
+  <style name="markdown:blockquote-marker" foreground="nord3" bold="true"/>
+
+  <!-- LaTeX -->
+  <style name="latex:command"             foreground="nord9"/>
+  <style name="latex:environment"         foreground="nord7"/>
+  <style name="latex:math"                foreground="nord14"/>
+  <style name="latex:math-bound"          foreground="nord13" bold="true"/>
+
+  <!-- Diff -->
+  <style name="diff:ignore"               foreground="nord3"/>
+  <style name="diff:added-line"           foreground="nord14"/>
+  <style name="diff:removed-line"         foreground="nord11"/>
+  <style name="diff:changed-line"         foreground="nord13"/>
+  <style name="diff:diff-file"            foreground="nord9" bold="true"/>
+  <style name="diff:location"             foreground="nord8"/>
+  <style name="diff:special-case"         foreground="nord12" bold="true"/>
+
+  <!-- GTK-Doc -->
+  <style name="gtk-doc:type"              foreground="nord7"/>
+  <style name="gtk-doc:function"          foreground="nord8"/>
+  <style name="gtk-doc:function-name"     foreground="nord8" bold="true"/>
+  <style name="gtk-doc:property-name"     foreground="nord4" bold="true"/>
+  <style name="gtk-doc:signal-name"       foreground="nord8" bold="true"/>
+  <style name="gtk-doc:parameter"         foreground="nord4" bold="true"/>
+  <style name="gtk-doc:constant"          foreground="nord4"/>
+  <style name="gtk-doc:return"            foreground="nord9" bold="true"/>
+  <style name="gtk-doc:since"             foreground="nord10" bold="true"/>
+  <style name="gtk-doc:deprecated"        foreground="nord13" bold="true"/>
+
+</style-scheme>
