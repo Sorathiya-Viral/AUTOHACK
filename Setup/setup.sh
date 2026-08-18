@@ -461,13 +461,13 @@ anonsurf_wizard() {
             "8" "Back" 3>&1 1>&2 2>&3)
 
         case "$choice" in
-            1) sudo anonsurf start && status_msg "DONE" "Anonsurf started" ;;
-            2) sudo anonsurf stop && status_msg "DONE" "Anonsurf stopped" ;;
-            3) sudo anonsurf changeid && status_msg "DONE" "IP changed" ;;
-            4) sudo anonsurf status ;;
-            5) sudo anonsurf myip ;;
-            6) sudo anonsurf enable-boot && status_msg "DONE" "Boot enabled" ;;
-            7) sudo anonsurf disable-boot && status_msg "DONE" "Boot disabled" ;;
+            1) anonsurf start && status_msg "DONE" "Anonsurf started" ;;
+            2) anonsurf stop && status_msg "DONE" "Anonsurf stopped" ;;
+            3) anonsurf changeid && status_msg "DONE" "IP changed" ;;
+            4) anonsurf status ;;
+            5) anonsurf myip ;;
+            6) anonsurf enable-boot && status_msg "DONE" "Boot enabled" ;;
+            7) anonsurf disable-boot && status_msg "DONE" "Boot disabled" ;;
         esac
     fi
 }
