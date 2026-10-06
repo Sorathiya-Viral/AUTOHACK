@@ -41,6 +41,20 @@ install_tools() {
         echo "Python3 is already installed .."
     fi
 
+    # Install Go if not already installed
+    if ! command_exists go; then
+        echo "Go On the Way ..."
+        echo
+        if sudo apt-get install golang -y; then
+            echo "Go installed successfully .."
+        else
+            echo -e "\n${RED}Error : Failed to install Go ..${RESET}\n"
+            exit 1
+        fi
+    else
+        echo "Go is already installed .."
+    fi
+
     if ! command_exists pip3; then
         echo "Pip On the Way ..."
         echo
@@ -78,6 +92,41 @@ install_tools() {
         fi
     else
         echo "jq is already installed .."
+    fi
+    
+    if ! command_exists subfinder; then
+        echo "Subfinder On the Way ..."
+        if sudo apt-get install subfinder -y >/dev/null 2>&1 || go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest; then
+            echo "Subfinder installed successfully .."
+        else
+            echo -e "${RED}Error : Failed to install Subfinder ..${RESET}"
+        fi
+    else
+        echo "Subfinder is already installed .."
+    fi
+
+    # DNSX (High-Speed DNS Resolution Engine)
+    if ! command_exists dnsx; then
+        echo -e "${CYAN}[*] Installing dnsx...${RESET}"
+        sudo apt-get install dnsx -y >/dev/null 2>&1 || go install -v github.com/projectdiscovery/dnsx/cmd/dnsx@latest
+    fi
+
+    # WHOIS (Network Intel)
+    if ! command_exists whois; then
+        echo -e "${CYAN}[*] Installing whois...${RESET}"
+        sudo apt-get install whois -y >/dev/null 2>&1
+    fi
+
+    # HTTPX (High-Speed Web Fingerprinting)
+    if ! command_exists httpx; then
+        echo -e "${CYAN}[*] Installing httpx...${RESET}"
+        sudo apt-get install httpx -y >/dev/null 2>&1 || go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest
+    fi
+
+    # waybackurls (Historical URL Extractor)
+    if ! command_exists waybackurls; then
+        echo -e "${CYAN}[*] Installing waybackurls (optional engine)...${RESET}"
+        go install github.com/tomnomnom/waybackurls@latest >/dev/null 2>&1 || true
     fi
 
     if ! command_exists theHarvester; then
@@ -126,11 +175,20 @@ install_tools() {
 # Main script execution
 install_tools
 
-# Prompt for user input
-echo -e "${YELLOW}[+] Required Information ⬎ ${RESET}"
-echo
-read -p "Enter the target name or aliases : " TARGET_NAME
-read -p "Enter the target domain or website : " TARGET_DOMAIN
+# =================================================================================================
+# GLOBAL INTELLIGENCE GATHERING (Re-defined Input Structure)
+# =================================================================================================
+echo -e "${YELLOW}[+] Target Matrix Initialization ⬎ ${RESET}\n"
+
+read -p "Enter the target Domain (e.g., example.com): " TARGET_DOMAIN
+read -p "Enter Personnel/Entity Name (e.g., John Doe, LulzSec): " TARGET_NAME
+read -p "Enter Handle/Username/Nickname (e.g., jdoe99): " TARGET_HANDLE
+
+# Strip HTTP/HTTPS, trailing slashes, and 'www.' to ensure clean regex processing across modules
+TARGET_DOMAIN=$(echo "$TARGET_DOMAIN" | sed -e 's|^[^/]*//||' -e 's|/.*$||' -e 's|^www\.||')
+
+# Ensure handle has a fallback if left blank by the user
+TARGET_HANDLE="${TARGET_HANDLE:-$TARGET_NAME}"
 
 echo
 # Prompt for dork engine
@@ -157,7 +215,7 @@ if ! python3 Dork.py "$TARGET_NAME" "$TARGET_DOMAIN" "$DORK_ENGINE"; then
     exit 1
 fi
 
-if ! bash Social.sh "$TARGET_NAME" "$TARGET_DOMAIN"; then
+if ! bash Social.sh "$TARGET_NAME" "$TARGET_DOMAIN" "$TARGET_HANDLE"; then
     echo -e "${RED}Error: social.py execution failed.${RESET}"
     exit 1
 fi
@@ -178,6 +236,11 @@ if ! python3 Weblink.py "$TARGET_DOMAIN" "$TARGET_NAME"; then
     echo -e "${RED}Error : Weblink.py execution failed.${RESET}"
     echo
     exit 1
+fi
+
+# 3.5. Historical Archive & Domain Tracking
+if [ -f "archive.sh" ]; then
+    bash archive.sh "$TARGET_DOMAIN" "$TARGET_NAME"
 fi
 
 echo

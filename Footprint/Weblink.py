@@ -145,8 +145,93 @@ def generate_links(domain_name, target_name):
     ]
     full_links.extend(business_intelligence_queries)
 
+# --- NEW ADDITIONS: PASSIVE OSINT EXPANSION ---
+
+    # 1. Certificate Transparency & Historical SSL (Passive Subdomains)
+    cert_transparency_queries = [
+        f"CRT.sh Wildcard Search: https://crt.sh/?q=%.{domain_name}",
+        f"Censys Certificates: https://search.censys.io/certificates?q={domain_name}",
+        f"CertSpotter API: https://api.certspotter.com/v1/issuances?domain={domain_name}&include_subdomains=true&expand=dns_names",
+        f"Google Transparency Report: https://transparencyreport.google.com/https/certificates?cert_search_auth=&cert_search_cert=&cert_search=include_expired:false;include_subdomains:true;domain:{domain_name}",
+        f"Entrust Certificate Search: https://www.entrust.com/ct-search/search?q={domain_name}"
+    ]
+    full_links.extend(cert_transparency_queries)
+
+    # 2. Cyber Search Engines & Attack Surface Scanners
+    cyber_search_queries = [
+        f"Shodan (Domain Lookup): https://www.shodan.io/search?query=hostname:{domain_name}",
+        f"Shodan (Domain Lookup): https://www.shodan.io/search?query={domain_name}",
+        f"Shodan (SSL Subject Search): https://www.shodan.io/search?query=ssl.cert.subject.cn:{domain_name}",
+        f"Shodan (Organization Search): https://www.shodan.io/search?query=org:\"{target_name}\"",
+        f"Censys Hosts: https://search.censys.io/hosts?q={domain_name}",
+        f"FOFA Search: https://en.fofa.info/result?q={domain_name}",
+        f"ZoomEye Search: https://www.zoomeye.org/searchResult?q={domain_name}",
+        f"Netlas.io: https://app.netlas.io/responses/?q={domain_name}",
+        f"Criminal IP: https://www.criminalip.io/asset/search?query={domain_name}",
+        f"Hunter.how: https://hunter.how/list?velocity=-1&query={domain_name}",
+        f"LeakIX: https://leakix.net/search?scope=leak&q={domain_name}",
+        f"ONYPHE: https://www.onyphe.io/search/?q={domain_name}"
+    ]
+    full_links.extend(cyber_search_queries)
+
+    # 3. Passive Threat Intelligence & Malware Histories
+    threat_intel_queries = [
+        f"AlienVault OTX: https://otx.alienvault.com/indicator/domain/{domain_name}",
+        f"GreyNoise: https://viz.greynoise.io/query/?gnql={domain_name}",
+        f"URLScan.io (Historical DOM): https://urlscan.io/search/#page.domain:{domain_name}",
+        f"AbuseIPDB (Whois & Reports): https://www.abuseipdb.com/whois/{domain_name}",
+        f"ThreatMiner: https://www.threatminer.org/domain.php?q={domain_name}",
+        f"ThreatBook: https://threatbook.io/domain/{domain_name}",
+        f"IBM X-Force Exchange: https://exchange.xforce.ibmcloud.com/url/{domain_name}",
+        f"Cisco Talos: https://talosintelligence.com/reputation_center/lookup?search={domain_name}",
+        f"Pulsedive: https://pulsedive.com/indicator/?q={domain_name}",
+    ]
+    full_links.extend(threat_intel_queries)
+
+    # 4. Passive DNS, WHOIS & ASN Mapping
+    passive_dns_queries = [
+        f"SecurityTrails: https://securitytrails.com/domain/{domain_name}/dns",
+        f"DNSDumpster: https://dnsdumpster.com/",
+        f"ViewDNS Reverse IP: https://viewdns.info/reverseip/?host={domain_name}&t=1",
+        f"ViewDNS Reverse Whois: https://viewdns.info/reversewhois/?q={target_name}",
+        f"ViewDNS IP History: https://viewdns.info/iphistory/?domain={domain_name}",
+        f"ViewDNS DNS Report: https://viewdns.info/dnsreport/?domain={domain_name}",
+        f"BGPView (ASN Routing): https://bgpview.io/search/{domain_name}",
+        f"Hurricane Electric BGP: https://bgp.he.net/dns/{domain_name}",
+        f"HackerTarget DNS Lookup: https://hackertarget.com/dns-lookup/?q={domain_name}",
+        f"HackerTarget Reverse IP: https://hackertarget.com/reverse-ip-lookup/?q={domain_name}",
+        f"Robtex: https://www.robtex.com/dns-lookup/{domain_name}",
+        f"Whoisology: https://whoisology.com/archive_11/{domain_name}"
+    ]
+    full_links.extend(passive_dns_queries)
+
+    # 5. Breach, Credential & Leak Intelligence
+    breach_leak_queries = [
+        f"Have I Been Pwned (Domain): https://haveibeenpwned.com/DomainSearch",
+        f"DeHashed: https://dehashed.com/search?query={domain_name}",
+        f"IntelX (Intelligence X): https://intelx.io/?s={domain_name}",
+        f"LeakCheck: https://leakcheck.io/search?type=domain&query={domain_name}",
+        f"BreachDirectory: https://breachdirectory.org/?q={domain_name}"
+    ]
+    full_links.extend(breach_leak_queries)
+
+    # 6. Web Archive & Historical OSINT
+    archive_queries = [
+        f"Wayback Machine (Raw CDX API): https://web.archive.org/cdx/search/cdx?url=*.{domain_name}/*&output=text&fl=original&collapse=urlkey",
+        f"Archive.today / Archive.ph: https://archive.ph/{domain_name}",
+        f"Visualping (Change Tracking): https://visualping.io/"
+    ]
+    full_links.extend(archive_queries)
+
+    # 7. Cloud Asset & S3 Bucket OSINT Engine
+    cloud_bucket_queries = [
+        f"GrayhatWarfare (Target Keyword): https://buckets.grayhatwarfare.com/files?keywords={target_name}",
+        f"GrayhatWarfare (Domain Keyword): https://buckets.grayhatwarfare.com/files?keywords={domain_name}"
+    ]
+    full_links.extend(cloud_bucket_queries)
+
     # Print all links by category
-    print(f"\n\n{YELLOW}[+] Important Weblinks ⬎ {RESET}\n\n")
+    print(f"\n\n{YELLOW}[+] Important Weblinks & OSINT Endpoints ⬎ {RESET}\n\n")
     print_links("Security Tools", security_tools)
     print_links("MXToolbox Domain Queries", mx_domain_queries)
     print_links("MXToolbox Record Queries", mx_record_queries)
@@ -154,6 +239,15 @@ def generate_links(domain_name, target_name):
     print_links("MXToolbox Utilities", utilities_queries)
     print_links("Netcraft Queries", netcraft_queries)
     print_links("Business Intelligence and Job Platforms", business_intelligence_queries)
+    
+    # --- New Print Categories ---
+    print_links("Certificate Transparency & Historical SSL", cert_transparency_queries)
+    print_links("Cyber Search Engines & Attack Surface", cyber_search_queries)
+    print_links("Passive Threat Intelligenc e & Malware", threat_intel_queries)
+    print_links("Passive DNS, WHOIS & ASN Mapping", passive_dns_queries)
+    print_links("Breach, Credential & Leak Intelligence", breach_leak_queries)
+    print_links("Web Archive & Historical OSINT", archive_queries)
+    print_links("Cloud Asset & S3 Bucket Search Engines", cloud_bucket_queries)
 
     return full_links
 

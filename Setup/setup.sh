@@ -307,33 +307,77 @@ update_system() {
     confirm_action "Reboot system now?" "n" && { status_msg "INFO" "Rebooting in 5s..."; sleep 5; sudo reboot; }
 }
 
+# =================================================================================================
+# Package Verification & Deployment Modules
+# =================================================================================================
+
+is_pkg_installed() {
+    local pkg="$1"
+    local pm="$2"
+    
+    # Query the native package database securely without triggering updates
+    case "$pm" in
+        apt) dpkg -l "$pkg" 2>/dev/null | grep -q "^ii" ;;
+        pacman) pacman -Q "$pkg" >/dev/null 2>&1 ;;
+        dnf) dnf list installed "$pkg" >/dev/null 2>&1 ;;
+        zypper) rpm -q "$pkg" >/dev/null 2>&1 ;;
+        *) return 1 ;; 
+    esac
+}
+
 install_tools() {
     script_verification_wizard || return 1
     local pm
     pm=$(detect_package_manager)
     local tool_list=()
 
+    status_msg "INFO" "Scanning package database for installed tools..."
+
+    # Dynamically build the whiptail array and append [INSTALLED] tag
     for tool in "${!TOOLS[@]}"; do
-        tool_list+=("$tool" "${TOOLS[$tool]}" "off")
+        local desc="${TOOLS[$tool]}"
+        local state="off"
+        
+        if is_pkg_installed "$tool" "$pm"; then
+            desc="$desc [INSTALLED]"
+        fi
+        
+        tool_list+=("$tool" "$desc" "$state")
     done
 
     if command -v whiptail >/dev/null 2>&1; then
         local selected
-        selected=$(whiptail --backtitle "Linux Config Wizard v3.1" \
-            --title "Select Development & Security Tools" --checklist \
-            "Choose tools to install:" 25 70 15 "${tool_list[@]}" 3>&1 1>&2 2>&3)
+        selected=$(whiptail --backtitle "Linux Config Wizard v3.2" \
+            --title "Package Deployment Wizard" --checklist \
+            "Select tools to deploy (Installed tools are marked):" 25 75 15 "${tool_list[@]}" 3>&1 1>&2 2>&3)
 
         [[ $? -ne 0 || -z "$selected" ]] && return 0
+        
         eval "local pkgs=($selected)"
+        local to_install=()
+        
+        # Filter the target array to drop tools that are already installed
+        for p in "${pkgs[@]}"; do
+            if ! is_pkg_installed "$p" "$pm"; then
+                to_install+=("$p")
+            fi
+        done
+        
+        if [[ ${#to_install[@]} -eq 0 ]]; then
+            status_msg "INFO" "All selected tools are already installed on this system."
+            return 0
+        fi
 
-        status_msg "INFO" "Installing selected tools via $pm..."
+        status_msg "INFO" "Deploying new packages via $pm: ${to_install[*]}"
         case $pm in
-            apt) sudo apt update && sudo apt install -y "${pkgs[@]}" ;;
-            pacman) sudo pacman -Syu --noconfirm "${pkgs[@]}" ;;
-            dnf) sudo dnf install -y "${pkgs[@]}" ;;
-            zypper) sudo zypper install -y "${pkgs[@]}" ;;
+            apt) sudo apt update && sudo apt install -y "${to_install[@]}" ;;
+            pacman) sudo pacman -Syu --noconfirm "${to_install[@]}" ;;
+            dnf) sudo dnf install -y "${to_install[@]}" ;;
+            zypper) sudo zypper install -y "${to_install[@]}" ;;
         esac
-        status_msg "DONE" "Tool installation completed successfully."
+        status_msg "DONE" "Package deployment completed successfully."
+    else
+        status_msg "FAILED" "Whiptail UI engine required. Skipping."
     fi
 }
 
@@ -385,9 +429,9 @@ firewall_wizard() {
                 "Choose firewall action:" 18 60 6 \
                 "1" "Apply Normal Rules (Block In/Allow Out)" \
                 "2" "Apply Harden Rules (Block Ports 22/3389)" \
-                "3" "Reset Firewall Settings" \
-                "4" "Show UFW Status" \
-                "5" "Show Active Open Ports (Dynamic Table)" \
+                "3" "Reset Firewall Configuration" \
+                "4" "Show Firewall Status" \
+                "5" "Show Active Open Ports" \
                 "6" "Back" 3>&1 1>&2 2>&3)
 
             case "$choice" in
@@ -706,8 +750,8 @@ personalization_wizard() {
                 --title "Aesthetic & Personalization Framework" --menu \
                 "Select target element:" 18 60 5 \
                 "1" "System Typography (Fonts)" \
-                "2" "Desktop Background" \
-                "3" "Terminal Banner Injection" \
+                "2" "Desktop Wallpaper" \
+                "3" "Terminal Banner" \
                 "4" "Back to Main" 3>&1 1>&2 2>&3)
 
             case "$choice" in
@@ -731,17 +775,17 @@ show_main_menu() {
 
     if command -v whiptail >/dev/null 2>&1; then
         local choice
-        choice=$(whiptail --backtitle "Linux Config Wizard v3.1 | Secure Mode" \
-            --title "System Administration Matrix" --menu \
-            "Select Operational Module:" 22 80 9 \
-            "1" "System Upgrade Pipeline" \
-            "2" "Package Deployment (Tools)" \
-            "3" "Network Security (Firewall & Ports)" \
-            "4" "System Hardening (Kernel & SSH)" \
-            "5" "DE Personalization (Fonts/Wall)" \
-            "6" "Anonsurf Integration (Parrot OS)" \
-            "7" "System Telemetry & Info" \
-            "8" "Audit Logs" \
+        choice=$(whiptail --backtitle "Developed by Sileosec Privated Limited" \
+            --title "Linux Config Wizard v3.1" --menu \
+            "Select Option:" 22 80 9 \
+            "1" "System Update & Upgrade" \
+            "2" "Select & Install Tools" \
+            "3" "Firewall Configuration" \
+            "4" "System Hardening" \
+            "5" "Personalization" \
+            "6" "Anonsurf Integration (Parrot OS Only)" \
+            "7" "System Information" \
+            "8" "Script Logs" \
             "0" "Terminate Session" 3>&1 1>&2 2>&3)
 
         case "$choice" in
