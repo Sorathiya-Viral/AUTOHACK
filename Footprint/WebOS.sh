@@ -44,8 +44,8 @@ else
 fi
 
 # Dynamically locate the true httpx binary, avoiding the Python library collision
-if [ -x "$HOME/go/bin/httpx" ]; then
-    HTTPX_BIN="$HOME/go/bin/httpx"
+if [ -x "$HOME/go-workspace/bin/httpx" ]; then
+    HTTPX_BIN="$HOME/go-workspace/bin/httpx"
 elif command -v httpx >/dev/null 2>&1 && httpx -version 2>&1 | grep -iq "projectdiscovery"; then
     HTTPX_BIN=$(command -v httpx)
 else

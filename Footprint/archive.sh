@@ -78,14 +78,15 @@ CLEAN_URLS="$TEMP_DIR/clean_urls.txt"
 
 if [ -s "$RAW_URLS" ]; then
     sort -u "$RAW_URLS" | grep -Ei "^https?://" | grep -Eiv "\.(png|jpg|jpeg|gif|svg|ico|css|woff|woff2|ttf|eot)(\?.*)?$" > "$CLEAN_URLS"
+    
     # A. Isolate Sensitive Historical Documents & Backups
-    grep -Ei "\.(pdf|xls|xlsx|doc|docx|sql|dump|bak|old|backup|env|log|conf|config|ini|tar|gz|zip|7z|json|xml)(\?.*)?$" "$CLEAN_URLS" \vert{} sort -u > "$SENSITIVE_FILES"
+    grep -Ei "\.(pdf|xls|xlsx|doc|docx|sql|dump|bak|old|backup|env|log|conf|config|ini|tar|gz|zip|7z|json|xml)(\?.*)?$" "$CLEAN_URLS" | sort -u > "$SENSITIVE_FILES"
 
     # B. Isolate Parameterized Endpoints (Dynamic Targets)
-    grep -E "\?" "$CLEAN_URLS" \vert{} sort -u > "$PARAMS_URLS"
+    grep -E "\?" "$CLEAN_URLS" | sort -u > "$PARAMS_URLS"
 
     # C. Extract Historical Subdomains Discovered in Archives
-    sed -e 's|^[^/]*//||' -e 's|/.*$\vert{}\vert{}' -e 's\vert{}:.*$||' "$CLEAN_URLS" \vert{} grep -i "\.${TARGET_DOMAIN}$" \vert{} tr '[:upper:]' '[:lower:]' \vert{} sort -u > "$ARCHIVE_SUBS"
+    sed -e 's|^[^/]*//||' -e 's|/.*||' "$CLEAN_URLS" | grep -i "\.${TARGET_DOMAIN}$" | tr '[:upper:]' '[:lower:]' | sort -u > "$ARCHIVE_SUBS"
 
 else
     echo -e "${RED}[!] No historical data retrieved from archives.${RESET}"
@@ -149,9 +150,9 @@ DOSSIER_FILE="$OUTPUT_DIR/${SAFE_TARGET_NAME}_${SAFE_TARGET_DOMAIN}_archive_doss
 # =================================================================================================
 echo -e "${GREEN}[+] Historical Archive Reconnaissance Complete:${RESET}"
 [[ -n "$FIRST_SEEN" ]] && echo -e "  ├── ${MAGENTA}Archive Timeline :${RESET} ${FIRST_SEEN:0:4} to ${LAST_SEEN:0:4}"
-echo -e "  ├── ${MAGENTA}Unique Endpoints :${RESET} ${GREEN}${TOTAL_URLS}${RESET}"
-echo -e "  ├── ${MAGENTA}Sensitive Files  :${RESET} ${YELLOW}${TOTAL_SENSITIVE}${RESET} (saved to ${SAFE_TARGET_NAME}_${SAFE_TARGET_DOMAIN}_archive_sensitive_files.txt)"
-echo -e "  ├── ${MAGENTA}Dynamic URLs     :${RESET} ${YELLOW}${TOTAL_PARAMS}${RESET} (saved to ${SAFE_TARGET_NAME}_${SAFE_TARGET_DOMAIN}_archive_parameters.txt)"
-echo -e "  ├── ${MAGENTA}Archive Subdomains:${RESET} ${CYAN}${TOTAL_ARCH_SUBS}${RESET} (saved to ${SAFE_TARGET_NAME}_${SAFE_TARGET_DOMAIN}_archive_subdomains.txt)"
-echo -e "  └── ${CYAN}Archive Dossier  :${RESET} ${GREEN}${DOSSIER_FILE}${RESET}"
+echo -e "  ├── ${MAGENTA}Unique Endpoints   :${RESET} ${GREEN}${TOTAL_URLS}${RESET}"
+echo -e "  ├── ${MAGENTA}Sensitive Files    :${RESET} ${YELLOW}${TOTAL_SENSITIVE}${RESET}   (saved to ${SAFE_TARGET_NAME}_${SAFE_TARGET_DOMAIN}_archive_sensitive_files.txt)"
+echo -e "  ├── ${MAGENTA}Dynamic URLs       :${RESET} ${YELLOW}${TOTAL_PARAMS}${RESET}      (saved to ${SAFE_TARGET_NAME}_${SAFE_TARGET_DOMAIN}_archive_parameters.txt)"
+echo -e "  ├── ${MAGENTA}Archive Subdomains :${RESET} ${CYAN}${TOTAL_ARCH_SUBS}${RESET}     (saved to ${SAFE_TARGET_NAME}_${SAFE_TARGET_DOMAIN}_archive_subdomains.txt)"
+echo -e "  └── ${CYAN}Archive Dossier       :${RESET} ${GREEN}${DOSSIER_FILE}${RESET}"
 echo

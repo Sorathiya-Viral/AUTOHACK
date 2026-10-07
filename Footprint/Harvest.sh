@@ -137,33 +137,36 @@ echo -e "${GREEN}[+] Network Intel compiled and saved to ${SAFE_TARGET_NAME}_${S
 echo
 echo -e "${YELLOW}[+] Querying Direct Passive Intelligence Endpoints...${RESET}"
 
-# A. Certificate Transparency Logs (crt.sh)
+# A. Crt.sh command line alternative by executing crt.sh
 echo -e "${CYAN}[*] Fetching Certificate Transparency records (crt.sh)...${RESET}"
-curl -s -m 20 "https://crt.sh/?q=%25.${TARGET_DOMAIN}&output=json" 2>/dev/null | \
-    jq -r '.[].name_value' 2>/dev/null | \
-    sed 's/\*\.//g' | tr '[:upper:]' '[:lower:]' | \
-    grep -i "\.${TARGET_DOMAIN}$" >> "$RAW_SUBDOMAINS"
+crt.sh -d "$TARGET_DOMAIN" 2>/dev/null | awk '/\[+\] Results/{f=1;next} /\[+\] Found/{exit} f' | sort -u >> "$RAW_SUBDOMAINS"
+echo "Subdomains found: $(wc -l < $RAW_SUBDOMAINS)"
 
 # B. HackerTarget Host Search (Passive DNS A-Records)
 echo -e "${CYAN}[*] Fetching Passive DNS records (HackerTarget)...${RESET}"
 HT_OUTPUT=$(curl -s -m 15 "https://api.hackertarget.com/hostsearch/?q=${TARGET_DOMAIN}" 2>/dev/null)
 if [[ -n "$HT_OUTPUT" && "$HT_OUTPUT" != *"error"* && "$HT_OUTPUT" != *"No records"* ]]; then
-    echo "$HT_OUTPUT" | awk -F, '{print $1}' | tr '[:upper:]' '[:lower:]' | grep -i "\.${TARGET_DOMAIN}$" >> "$RAW_SUBDOMAINS"
-    echo "$HT_OUTPUT" | awk -F, '{print $2}' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' >> "$RAW_IPS"
+    echo "$HT_OUTPUT" | awk -F, '{print $1}' | tr '[:upper:]' '[:lower:]' | grep -i "\.${TARGET_DOMAIN}$" | sort -u >> "$RAW_SUBDOMAINS"
+    echo "$HT_OUTPUT" | awk -F, '{print $2}' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | sort -u >> "$RAW_IPS"
 fi
 
-# C. AlienVault OTX Passive DNS Indicator API
+# C. AlienVault OTX Passive DNS Indicator Authentication API {Fire Authenticated API Key}
 echo -e "${CYAN}[*] Querying AlienVault OTX Passive DNS Database...${RESET}"
-OTX_DATA=$(curl -s -m 20 "https://otx.alienvault.com/api/v1/indicators/domain/${TARGET_DOMAIN}/passive_dns" 2>/dev/null)
-if [[ -n "$OTX_DATA" ]]; then
-    echo "$OTX_DATA" | jq -r '.passive_dns[]?.hostname' 2>/dev/null | tr '[:upper:]' '[:lower:]' | grep -i "\.${TARGET_DOMAIN}$" >> "$RAW_SUBDOMAINS"
-    echo "$OTX_DATA" | jq -r '.passive_dns[]?.address' 2>/dev/null | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' >> "$RAW_IPS"
-fi
 
-# D. ThreatMiner Passive DNS Query
-echo -e "${CYAN}[*] Querying ThreatMiner OSINT Repository...${RESET}"
-curl -s -m 15 "https://api.threatminer.org/v2/domain.php?q=${TARGET_DOMAIN}&rt=5" 2>/dev/null | \
-    jq -r '.results[]?' 2>/dev/null | tr '[:upper:]' '[:lower:]' | grep -i "\.${TARGET_DOMAIN}$" >> "$RAW_SUBDOMAINS"
+# Fetch API Key from .env file without source
+if [ -f ".env" ]; then
+    OTX_API_KEY=$(grep -E '^OTX_API_KEY=' .env | cut -d'=' -f2)
+else
+    echo -e "${RED}[!] .env file not found. Please create it with your OTX_API_KEY.${RESET}"
+    exit 1
+fi
+# In your subdomain enumeration section:
+OTX_OUTPUT=$(curl -s -m 15 \
+  -H "X-OTX-API-KEY: $OTX_API_KEY" "https://otx.alienvault.com/api/v1/indicators/domain/${TARGET_DOMAIN}/passive_dns" 2>/dev/null)
+
+if [[ -n "$OTX_OUTPUT" ]]; then
+    echo "$OTX_OUTPUT" | jq -r '.passive_dns[] | .hostname' | tr '[:upper:]' '[:lower:]' | sort -u >> "$RAW_SUBDOMAINS"
+fi
 
 # F. Subdomain Enumeration using Subfinder (if installed)
 echo -e "${CYAN}[*] Running Subfinder (Primary Passive DNS Engine)... ${RESET}"
@@ -188,11 +191,8 @@ if command_exists theHarvester; then
         echo -e "${CYAN}[*] Running Engines:${BLUE}${BATCH}${RESET}"
         HARV_RAW=$(theHarvester -d "$TARGET_DOMAIN" -b "$BATCH" -l 500 2>/dev/null)
         
-        # Extract Emails
-        if [[ "$HARV_RAW" == *"Emails found:"* ]]; then
-            echo "$HARV_RAW" | awk '/Emails found:/,/^[A-Z]/' | grep -E '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}' >> "$RAW_EMAILS"
-        fi
-        
+        echo "$HARV_RAW" | grep -E '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}' | sort -u >> "$RAW_EMAILS"
+
         # Extract Hosts/Subdomains
         if [[ "$HARV_RAW" == *"Hosts found:"* ]]; then
             echo "$HARV_RAW" | awk '/Hosts found:/,/^[A-Z]/' | grep -i "\.${TARGET_DOMAIN}" | awk -F: '{print $1}' | tr '[:upper:]' '[:lower:]' >> "$RAW_SUBDOMAINS"

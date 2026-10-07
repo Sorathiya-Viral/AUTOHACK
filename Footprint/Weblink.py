@@ -231,7 +231,7 @@ def generate_links(domain_name, target_name):
     full_links.extend(cloud_bucket_queries)
 
     # Print all links by category
-    print(f"\n\n{YELLOW}[+] Important Weblinks & OSINT Endpoints ⬎ {RESET}\n\n")
+    print(f"\n{YELLOW}[+] Important Weblinks & OSINT Endpoints ⬎ {RESET}\n")
     print_links("Security Tools", security_tools)
     print_links("MXToolbox Domain Queries", mx_domain_queries)
     print_links("MXToolbox Record Queries", mx_record_queries)

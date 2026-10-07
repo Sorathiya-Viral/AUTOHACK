@@ -24,9 +24,10 @@ command_exists() {
 install_tools() {
     
     echo -e "\n${YELLOW}[+] Installing required tools ⬎ ${RESET}"
-    echo -e "${CYAN}[↬] python3 , pip3 , nmap , jq , theHarvester , git , recon-ng ${RESET}"
     echo
-    
+    # Required tools: python3, pip3, Go, nmap, jq, subfinder, crt.sh, dnsx, whois, httpx, waybackurls, theHarvester, recon-ng
+    echo -e "${CYAN}[↬] python3 , pip3, Go, nmap, jq, subfinder, crt.sh, dnsx, whois, httpx, waybackurls, theHarvester, recon-ng ${RESET}"
+    echo
     # Install system packages if not already installed
     if ! command_exists python3; then
         echo "Python3 On the Way ..."
@@ -55,6 +56,7 @@ install_tools() {
         echo "Go is already installed .."
     fi
 
+    # Install pip3 if not already installed
     if ! command_exists pip3; then
         echo "Pip On the Way ..."
         echo
@@ -68,6 +70,7 @@ install_tools() {
         echo "pip is already installed .."
     fi
 
+    # Install nmap if not already installed
     if ! command_exists nmap; then
         echo "Nmap On the Way ..."
         echo
@@ -81,6 +84,7 @@ install_tools() {
         echo "nmap is already installed .."
     fi
 
+    # Install jq if not already installed
     if ! command_exists jq; then
         echo "jq On the Way ..."
         echo
@@ -94,6 +98,7 @@ install_tools() {
         echo "jq is already installed .."
     fi
     
+    # Subfinder (Subdomain Discovery Tool)
     if ! command_exists subfinder; then
         echo "Subfinder On the Way ..."
         if sudo apt-get install subfinder -y >/dev/null 2>&1 || go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest; then
@@ -105,28 +110,64 @@ install_tools() {
         echo "Subfinder is already installed .."
     fi
 
+    # Crt.sh (Certificate Transparency Log Search)
+    if ! command_exists crt.sh; then
+        echo "crt.sh On the Way ..."
+        if sudo apt-get install crtsh -y >/dev/null 2>&1 || go install -v github.com/az7rb/crt.sh/v3@latest; then
+            echo "crt.sh installed successfully .."
+        else
+            echo -e "${RED}Error : Failed to install crt.sh ..${RESET}"
+        fi
+    else
+        echo "crt.sh is already installed .."
+    fi
+
     # DNSX (High-Speed DNS Resolution Engine)
     if ! command_exists dnsx; then
-        echo -e "${CYAN}[*] Installing dnsx...${RESET}"
-        sudo apt-get install dnsx -y >/dev/null 2>&1 || go install -v github.com/projectdiscovery/dnsx/cmd/dnsx@latest
+        echo "dnsx On the Way ..."
+        if sudo apt-get install dnsx -y >/dev/null 2>&1 || go install -v github.com/projectdiscovery/dnsx/cmd/dnsx@latest; then
+            echo "dnsx installed successfully .."
+        else
+            echo -e "${RED}Error : Failed to install dnsx ..${RESET}"
+        fi
+    else
+        echo "dnsx is already installed .."
     fi
 
     # WHOIS (Network Intel)
     if ! command_exists whois; then
-        echo -e "${CYAN}[*] Installing whois...${RESET}"
-        sudo apt-get install whois -y >/dev/null 2>&1
+        echo "whois On the Way ..."
+        if sudo apt-get install whois -y >/dev/null 2>&1; then
+            echo "whois installed successfully .."
+        else
+            echo -e "${RED}Error : Failed to install whois ..${RESET}"
+        fi
+    else
+        echo "whois is already installed .."
     fi
 
     # HTTPX (High-Speed Web Fingerprinting)
     if ! command_exists httpx; then
-        echo -e "${CYAN}[*] Installing httpx...${RESET}"
-        sudo apt-get install httpx -y >/dev/null 2>&1 || go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest
+        echo "httpx On the Way ..."
+        if sudo apt-get install httpx -y >/dev/null 2>&1 || go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest; then
+            echo "httpx installed successfully .."
+        else
+            echo -e "${RED}Error : Failed to install httpx ..${RESET}"
+        fi
+    else
+        echo "httpx is already installed .."
     fi
-
-    # waybackurls (Historical URL Extractor)
+    
+    # Waybackurls (Historical Archive & Domain Tracking)
     if ! command_exists waybackurls; then
-        echo -e "${CYAN}[*] Installing waybackurls (optional engine)...${RESET}"
-        go install github.com/tomnomnom/waybackurls@latest >/dev/null 2>&1 || true
+        echo "waybackurls On the Way ..."
+        if sudo apt-get install waybackurls -y >/dev/null 2>&1 || go install -v github.com/tomnomnom/waybackurls@latest; then
+            echo "waybackurls installed successfully .."
+        else
+            echo -e "${RED}Error : Failed to install waybackurls ..${RESET}"
+        fi
+    else
+        echo "waybackurls is already installed .."
     fi
 
     if ! command_exists theHarvester; then
@@ -147,7 +188,6 @@ install_tools() {
         fi
     else
         echo "theHarvester is already installed .."
-        echo
     fi
 
     if ! command_exists recon-ng; then
@@ -220,9 +260,9 @@ if ! bash Social.sh "$TARGET_NAME" "$TARGET_DOMAIN" "$TARGET_HANDLE"; then
     exit 1
 fi
 
-if ! bash Harvest.sh "$TARGET_NAME" "$TARGET_DOMAIN"; then 
+if ! bash Harvest_Pro.sh "$TARGET_NAME" "$TARGET_DOMAIN"; then 
     echo -e "${YELLOW}Harvesting process was skipped.${RESET}"
-    echo -e "${RED}Error : Harvest.sh execution failed.${RESET}"
+    echo -e "${RED}Error : Harvest_Pro.sh execution failed.${RESET}"
     exit 1
 fi
 
