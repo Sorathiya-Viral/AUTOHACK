@@ -1,403 +1,324 @@
 #!/usr/bin/env bash
 # Scanning/NATScan.sh
-
-# Description   : Automated Network Scanning Script using Nmap
+# Description   : Automated Network Infrastructure Auditing Utility using Nmap
 # Developer     : Sorathiya Viral (Sileosec)
-# Version       : 2.0
-# Date          : 07-Aug-2024
+# Version       : 3.0
+# Date          : 05-Dec-2026
+# Notes         : Original menu/group structure retained; execution and reporting enhanced.
 
-
-set -euo pipefail
+set -Eeuo pipefail
 IFS=$'\n\t'
+umask 077
 
-# List of required commands
-REQUIRED_CMDS=(nmap xsltproc arp-scan)
+# ====== Dependency Handling ======
+REQUIRED_CMDS=(nmap python3)
+OPTIONAL_CMDS=(xsltproc arp-scan)
 
-# Detect package manager (supports apt, yum, dnf, pacman, zypper)
-detect_package_manager() {
-    if command -v apt-get >/dev/null 2>&1; then
-        echo "apt-get"
-    elif command -v yum >/dev/null 2>&1; then
-        echo "yum"
-    elif command -v dnf >/dev/null 2>&1; then
-        echo "dnf"
-    elif command -v pacman >/dev/null 2>&1; then
-        echo "pacman"
-    elif command -v zypper >/dev/null 2>&1; then
-        echo "zypper"
-    else
-        echo ""
-    fi
-}
-
-# Install a package silently based on package manager
-install_package() {
-    local pkg=$1
-    local pm=$2
-
-    case "$pm" in
-        apt-get)
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq "$pkg"
-            ;;
-        yum)
-            sudo yum install -y -q "$pkg"
-            ;;
-        dnf)
-            sudo dnf install -y -q "$pkg"
-            ;;
-        pacman)
-            sudo pacman -Sy --noconfirm "$pkg"
-            ;;
-        zypper)
-            sudo zypper install -y -q "$pkg"
-            ;;
-        *)
-            echo "Unsupported package manager. Please install $pkg manually."
-            return 1
-            ;;
-    esac
-}
-
-# Map commands to package names if different
-get_package_name() {
-    local cmd=$1
-    case "$cmd" in
-        xsltproc) echo "libxslt1.1" ;; # Debian/Ubuntu package name for xsltproc
-        arp-scan) echo "arp-scan" ;;
-        nmap) echo "nmap" ;;
-        *) echo "$cmd" ;;
-    esac
-}
-
-# Main dependency check and install
 check_and_install_dependencies() {
-    local pm
-    pm=$(detect_package_manager)
-    if [ -z "$pm" ]; then
-        echo "No supported package manager found. Please install dependencies manually."
-        exit 1
-    fi
-
+    local missing=() cmd
     for cmd in "${REQUIRED_CMDS[@]}"; do
-        if ! command -v "$cmd" >/dev/null 2>&1; then
-            local pkg
-            pkg=$(get_package_name "$cmd")
-            echo "Installing missing dependency: $pkg"
-            install_package "$pkg" "$pm" || {
-                echo "Failed to install $pkg. Please install it manually."
-                exit 1
-            }
-        fi
+        command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
+    done
+    if ((${#missing[@]})); then
+        printf '[!] Missing required command(s): %s\n' "${missing[*]}" >&2
+        printf '    Install them using your organization-approved package manager.\n' >&2
+        return 1
+    fi
+    for cmd in "${OPTIONAL_CMDS[@]}"; do
+        command -v "$cmd" >/dev/null 2>&1 || true
     done
 }
 
-# Call dependency check silently at script start
-check_and_install_dependencies >/dev/null 2>&1
+# ====== Color Definitions ======
+RED=$'\033[31m'; GREEN=$'\033[32m'; YELLOW=$'\033[33m'; BLUE=$'\033[34m'
+CYAN=$'\033[36m'; RESET=$'\033[0m'
 
-# Color definitions
-RED="\033[31m"
-GREEN="\033[32m"
-YELLOW="\033[33m"
-BLUE="\033[34m"
-PINK="\033[35m"
-CYAN="\033[36m"
-B_WHITE="\033[1;37m"
-RESET="\033[0m"
+info() { printf '%b[+]%b %s\n' "$CYAN" "$RESET" "$*"; }
+ok()   { printf '%b[✓]%b %s\n' "$GREEN" "$RESET" "$*"; }
+warn() { printf '%b[!]%b %s\n' "$YELLOW" "$RESET" "$*" >&2; }
+die()  { printf '%b[ERROR]%b %s\n' "$RED" "$RESET" "$*" >&2; exit 1; }
 
+on_error() {
+    local rc=$1 line=${2:-unknown}
+    printf '[%s] Unexpected error (exit=%s) near line %s. Review %s.\n' \
+        "$(date '+%F %T')" "$rc" "$line" "${RUN_LOG:-the terminal output}" >> "${RUN_LOG:-/dev/null}" 2>/dev/null || true
+}
+trap 'on_error "$?" "$LINENO"' ERR
 
-# Ensure output directories exist
-# OUTPUT_DIR="./Output"
-OUTPUT_DIR="$HOME/Output"
-XML_OUTPUT_DIR="$OUTPUT_DIR/Xml"
-HTML_OUTPUT_DIR="$OUTPUT_DIR/Web_View"
-mkdir -p "$XML_OUTPUT_DIR" "$HTML_OUTPUT_DIR"
-
-# Function to check if a command exists
-command_exists() {
-    command -v "$1" >/dev/null 2>&1
+# ====== Scope Validation ======
+# The default policy accepts private/test ranges only. DNS answers are pinned
+# to numeric addresses before Nmap is started, preventing later DNS changes.
+validate_scope() {
+    local input_file="$1" targets_file="$2" mapping_file="$3" max_hosts="$4"
+    python3 - "$input_file" "$targets_file" "$mapping_file" "$max_hosts" <<'PY'
+import ipaddress, re, socket, sys
+from pathlib import Path
+src, out_targets, out_map, max_text = sys.argv[1:]
+try:
+    max_hosts = int(max_text)
+    if max_hosts < 1: raise ValueError
+except ValueError:
+    print('Invalid maximum host count.', file=sys.stderr); sys.exit(2)
+allowed = [ipaddress.ip_network(x) for x in (
+    '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16',
+    '127.0.0.0/8', '169.254.0.0/16', '198.18.0.0/15',
+    'fc00::/7', 'fe80::/10', '::1/128')]
+def permitted(a): return any(a.version == n.version and a in n for n in allowed)
+def hostname_ok(name):
+    name = name.rstrip('.')
+    if not name or len(name) > 253: return False
+    try: name = name.encode('idna').decode('ascii')
+    except UnicodeError: return False
+    return all(1 <= len(p) <= 63 and re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?', p) for p in name.split('.'))
+def resolve(name):
+    ans = set()
+    try:
+        for item in socket.getaddrinfo(name, None, type=socket.SOCK_STREAM):
+            ans.add(ipaddress.ip_address(item[4][0].split('%', 1)[0]))
+    except socket.gaierror as e: raise ValueError(f'{name}: DNS resolution failed: {e}')
+    if not ans: raise ValueError(f'{name}: DNS returned no addresses')
+    outside = sorted(str(x) for x in ans if not permitted(x))
+    if outside: raise ValueError(f'{name}: rejected; DNS returned out-of-scope address(es): {", ".join(outside)}')
+    return sorted(ans, key=lambda a: (a.version, int(a)))
+try: lines = Path(src).read_text(encoding='utf-8').splitlines()
+except Exception as e: print(f'Cannot read scope file: {e}', file=sys.stderr); sys.exit(2)
+normalized, mapping, errors, families = [], [], [], set()
+for no, raw in enumerate(lines, 1):
+    token = raw.split('#', 1)[0].strip()
+    if not token: continue
+    if token.startswith('-') or any(c.isspace() for c in token) or '://' in token or any(c in token for c in (';', '|', '&', '`', '$', '>', '<', '\\', '"', "'")):
+        errors.append(f'line {no}: unsupported target syntax: {token!r}'); continue
+    try:
+        try:
+            net = ipaddress.ip_network(token, strict=False)
+            if net.num_addresses > max_hosts: raise ValueError(f'{token}: exceeds host limit ({max_hosts})')
+            if not permitted(net.network_address) or not permitted(net.broadcast_address):
+                raise ValueError(f'{token}: CIDR is outside approved private/test ranges')
+            addrs = list(net.hosts())
+            if not addrs: addrs = [net.network_address]
+            if net.num_addresses == 1: addrs = [net.network_address]
+            if any(not permitted(a) for a in addrs): raise ValueError(f'{token}: includes out-of-scope address')
+        except ValueError as ip_err:
+            if re.fullmatch(r'[0-9./:]+', token): raise ip_err
+            if not hostname_ok(token): raise ValueError(f'{token}: invalid IP/CIDR or hostname')
+            addrs = resolve(token)
+        families.update(a.version for a in addrs)
+        mapping.append((token, [str(a) for a in addrs]))
+        normalized.extend(str(a) for a in addrs)
+    except Exception as e: errors.append(f'line {no}: {e}')
+unique = list(dict.fromkeys(normalized))
+if errors:
+    print('\n'.join(errors), file=sys.stderr); sys.exit(2)
+if len(families) > 1:
+    print('Mixed IPv4/IPv6 scopes are not accepted in one run; split them into separate assessments.', file=sys.stderr); sys.exit(2)
+if not unique: print('No usable targets in scope.', file=sys.stderr); sys.exit(2)
+if len(unique) > max_hosts: print(f'Normalized scope has {len(unique)} hosts; maximum is {max_hosts}.', file=sys.stderr); sys.exit(2)
+Path(out_targets).write_text(''.join(x + '\n' for x in unique), encoding='utf-8')
+with open(out_map, 'w', encoding='utf-8') as f:
+    for original, addrs in mapping: f.write(original + '\t' + ','.join(addrs) + '\n')
+print(f'Validated {len(unique)} unique in-scope address(es) from {len(mapping)} scope entry/entries.')
+PY
 }
 
-# Function to run a scan command, save full output, and show filtered output or animation
+# ====== Output Directories ======
+init_output() {
+    local label="$1"
+    OUTPUT_DIR="${HOME}/Output"
+    FILENAME="${label}_NATScan_$(date '+%Y%m%d_%H%M%S')"
+    RUN_DIR="$OUTPUT_DIR/$FILENAME"
+    mkdir -p -- "$OUTPUT_DIR" || die "Cannot create output directory: $OUTPUT_DIR"
+    mkdir -m 700 -- "$RUN_DIR" || die "Cannot create run directory: $RUN_DIR"
+    XML_OUTPUT_DIR="$RUN_DIR/Xml"
+    HTML_OUTPUT_DIR="$RUN_DIR/Web_View"
+    mkdir -p -- "$XML_OUTPUT_DIR" "$HTML_OUTPUT_DIR"
+    OUTPUT_FILE="$RUN_DIR/${FILENAME}.md"
+    COMMAND_LOG="$RUN_DIR/command_log.txt"
+    RUN_LOG="$RUN_DIR/run.log"
+    : > "$COMMAND_LOG"; : > "$RUN_LOG"
+    printf '# NATScan Assessment\n\n- Started: %s\n- Target input: %s\n- Validated hosts: %s\n\n' \
+        "$(date -Is)" "$TARGET" "${#TARGETS[@]}" > "$OUTPUT_FILE"
+    cp -- "$SCOPE_INPUT_FILE" "$RUN_DIR/scope_input.txt"
+    cp -- "$TARGETS_FILE" "$RUN_DIR/targets.txt"
+    cp -- "$SCOPE_MAP_FILE" "$RUN_DIR/scope_mapping.tsv"
+    printf 'Started: %s\nHost: %s\nUser: %s\nNmap: %s\n' \
+        "$(date -Is)" "$(hostname 2>/dev/null || echo unknown)" "${USER:-unknown}" "$(nmap --version | head -n1)" >> "$RUN_LOG"
+    SCAN_FAILURES=0
+}
+
+# ====== Report Generation ======
+create_scan_summary() {
+    local xml_file="$1" base="$2"
+    python3 - "$xml_file" "${base}.json" "${base}.csv" "${base}.md" <<'PY'
+import csv, json, sys, xml.etree.ElementTree as ET
+from pathlib import Path
+xml_path, json_path, csv_path, md_path = sys.argv[1:]
+root = ET.parse(xml_path).getroot(); hosts=[]
+for h in root.findall('host'):
+    st=h.find('status'); status=st.get('state','unknown') if st is not None else 'unknown'
+    addrs=[x.get('addr','') for x in h.findall('address')]
+    names=[x.get('name','') for x in h.findall('hostnames/hostname')]
+    osmatches=[x.get('name','') for x in h.findall('os/osmatch')]
+    ports=[]
+    for p in h.findall('ports/port'):
+        state=p.find('state'); svc=p.find('service')
+        ports.append({'protocol':p.get('protocol',''), 'port':int(p.get('portid','0')),
+          'state':state.get('state','unknown') if state is not None else 'unknown',
+          'service':svc.get('name','') if svc is not None else '',
+          'product':svc.get('product','') if svc is not None else '',
+          'version':svc.get('version','') if svc is not None else ''})
+    hosts.append({'state':status,'addresses':addrs,'hostnames':names,'os_matches':osmatches,'ports':ports})
+Path(json_path).write_text(json.dumps({'source_xml':Path(xml_path).name,'hosts':hosts},indent=2),encoding='utf-8')
+with open(csv_path,'w',newline='',encoding='utf-8') as f:
+    w=csv.writer(f); w.writerow(['addresses','hostnames','host_state','protocol','port','port_state','service','product','version','os_matches'])
+    for h in hosts:
+        base=[','.join(h['addresses']),','.join(h['hostnames']),h['state']]
+        if h['ports']:
+            for p in h['ports']: w.writerow(base+[p['protocol'],p['port'],p['state'],p['service'],p['product'],p['version'],'; '.join(h['os_matches'])])
+        else: w.writerow(base+['','','','','','','; '.join(h['os_matches'])])
+with open(md_path,'w',encoding='utf-8') as f:
+    f.write(f'# Scan summary: {Path(xml_path).stem}\n\n')
+    f.write(f'- Hosts represented: {len(hosts)}\n- Hosts up: {sum(x["state"]=="up" for x in hosts)}\n\n')
+    f.write('| Address | Hostname | State | Open ports | OS match |\n|---|---|---|---|---|\n')
+    for h in hosts:
+        opened=', '.join(f"{p['port']}/{p['protocol']} ({p['service'] or 'unknown'})" for p in h['ports'] if p['state']=='open') or '—'
+        f.write(f"| {', '.join(h['addresses']) or '—'} | {', '.join(h['hostnames']) or '—'} | {h['state']} | {opened} | {', '.join(h['os_matches']) or '—'} |\n")
+PY
+}
+
+# ====== Scan Execution Function ======
+# Arguments are passed as a Bash array; no eval or shell-string execution is used.
 run_scan() {
-    local description="$1"
-    local type="$2"
-    shift 2
+    local description="$1" group="$2"; shift 2
+    local safe_desc prefix status=0 arg requires_root=false
+    safe_desc="$(printf '%s' "$description" | tr -cs 'A-Za-z0-9._-' '_')"
+    prefix="$XML_OUTPUT_DIR/${safe_desc}"
+    local -a scan_args=("$@") cmd=(nmap -n --reason --stats-every 30s --max-retries 2)
 
-    # The last argument is always the output file
-    local output_file="${@: -1}"
-    # All arguments except the last are the command (as an array)
-    local -a cmd=( "${@:1:$(($#-1))}" )
+    for arg in "${scan_args[@]}"; do
+        case "$arg" in
+            -PR|-PE|-PP|-PM|-PU*|-PO*|-sS|-sU|-sY|-sN|-sF|-sX|-sW|-sM|-O|-f|--mtu|--badsum|-g|--source-port)
+                requires_root=true ;;
+        esac
+    done
+    if [[ "$requires_root" == true && "$EUID" -ne 0 ]]; then
+        warn "Skipping '$description': this raw-packet check requires the approved privileged execution context."
+        printf '\n## %s\n\nSKIPPED: raw-packet privileges required.\n' "$description" >> "$OUTPUT_FILE"
+        return 0
+    fi
 
-    # Prepare output file section header in markdown format
-    echo -e "\n\n# ${description}\n" >> "$output_file"
-
-    if [[ "$type" == *"Host Discovery"* ]]; then
-        # Run the scan command safely as an array
-        "${cmd[@]}" >> "$output_file" 2>&1
-        local status=$?
-        if [ $status -ne 0 ]; then
-            printf "${RED}%s - Error while scanning! ${RESET}\n\n" "$(date '+%d-%m-%Y %H:%M:%S')"
-            return $status
-        fi
-
-        # Filter output for terminal display (unchanged)
-        awk -v desc="$description" '
-        /Nmap scan report for/ {
-            host=$NF
-            gsub(/[()]/, "", host)
-            hosts[host]=1
-            status[host]="Unknown"
-        }
-        /Host is up/ {
-            status[host]="Up"
-        }
-        /Host seems down/ {
-            status[host]="Down"
-        }
-        /filtered/ {
-            if (status[host] != "Up" && status[host] != "Down") {
-                status[host]="Blocked"
-            }
-        }
-        END {
-            for (h in hosts) {
-                if (status[h] == "Up") {
-                    printf "\033[36m[ %s ]\033[0m - %s - \033[32mUp\033[0m\n", desc, h
-                } else if (status[h] == "Down") {
-                    printf "\033[36m[ %s ]\033[0m - %s - \033[31mDown\033[0m\n", desc, h
-                } else if (status[h] == "Blocked") {
-                    printf "\033[36m[ %s ]\033[0m - %s - \033[33mBlocked\033[0m\n", desc, h
-                } else {
-                    printf "\033[36m[ %s ]\033[0m - %s - \033[33mUnknown { Refer %s }\033[0m\n", desc, h, "'"$output_file"'"
-                }
-            }
-        }
-        ' "$output_file"
-        echo
+    if [[ "$TARGET_FAMILY" == 6 ]]; then cmd+=(-6); fi
+    cmd+=("${scan_args[@]}" -oA "$prefix" "${TARGETS[@]}")
+    {
+        printf '\n[%s] %s\nCOMMAND:' "$(date -Is)" "$description"
+        printf ' %q' "${cmd[@]}"
+        printf '\n'
+    } >> "$COMMAND_LOG"
+    printf '\n## %s\n\n' "$description" >> "$OUTPUT_FILE"
+    info "Running $description against ${#TARGETS[@]} validated target(s)."
+    if "${cmd[@]}" 2>&1 | tee -a "$OUTPUT_FILE" "$RUN_LOG"; then
+        ok "$description completed."
     else
-        # For other scan types, run nmap with output options to save to separate files in XML format
-        local safe_desc=$(echo "$description" | tr ' /' '__')
-        local target_folder=$(echo "$TARGET" | tr '[:upper:]' '[:lower:]')
-        local scan_output_file="${XML_OUTPUT_DIR}/${target_folder}/${FILENAME}_${safe_desc}.xml"
-        local scan_output_html="${HTML_OUTPUT_DIR}/${target_folder}/${FILENAME}_${safe_desc}.html"
-
-        mkdir -p "${XML_OUTPUT_DIR}/${target_folder}"
-        mkdir -p "${HTML_OUTPUT_DIR}/${target_folder}"
-
-        echo -e "Output saved to [${scan_output_html}](./${scan_output_html})\n" >> "$output_file"
-
-        # Remove any -oN/-oX/-oG/-oA options from the command array
-        local -a cmd_no_output=()
-        local skip=0
-        for arg in "${cmd[@]}"; do
-            if [[ $skip -eq 1 ]]; then
-                skip=0
-                continue
-            fi
-            case "$arg" in
-                -oN|-oX|-oG|-oA)
-                    skip=1
-                    ;;
-                *)
-                    cmd_no_output+=( "$arg" )
-                    ;;
-            esac
-        done
-
-        # Add XML output option
-        cmd_no_output+=( -oX "$scan_output_file" )
-
-        # Run the scan command safely as an array
-        "${cmd_no_output[@]}" >> /dev/null 2>&1
-        local status=$?
-        if [ $status -ne 0 ]; then
-            printf "${RED}%s - Error while scanning! ${RESET}\n\n" "$(date '+%d-%m-%Y %H:%M:%S')"
-            return $status
+        status=$?
+        SCAN_FAILURES=$((SCAN_FAILURES + 1))
+        warn "$description failed (exit $status); continuing with remaining checks."
+        printf '\nScan failed with exit code %s. See run.log.\n' "$status" >> "$OUTPUT_FILE"
+    fi
+    if [[ -s "${prefix}.xml" ]]; then
+        if command -v xsltproc >/dev/null 2>&1; then
+            xsltproc "${prefix}.xml" -o "${HTML_OUTPUT_DIR}/${safe_desc}.html" >> "$RUN_LOG" 2>&1 || warn "HTML conversion failed for $description."
         fi
-
-        # Convert XML output to HTML using xsltproc
-        xsltproc "$scan_output_file" -o "$scan_output_html"
-
-        printf "\033[36m[ %s ]\033[0m - %s - \033[32mDone\033[0m\n\n" "$description" "$TARGET"
+        if create_scan_summary "${prefix}.xml" "$prefix"; then
+            printf '\nReports: [XML](./Xml/%s.xml), [JSON](./Xml/%s.json), [CSV](./Xml/%s.csv), [Summary](./Xml/%s.md)\n' \
+                "$safe_desc" "$safe_desc" "$safe_desc" "$safe_desc" >> "$OUTPUT_FILE"
+            [[ ! -s "${HTML_OUTPUT_DIR}/${safe_desc}.html" ]] || printf '[HTML](./Web_View/%s.html)\n' "$safe_desc" >> "$OUTPUT_FILE"
+        else
+            warn "Could not parse XML report for $description. Raw Nmap output retained."
+            SCAN_FAILURES=$((SCAN_FAILURES + 1))
+        fi
+    else
+        warn "Nmap did not produce XML output for $description."
+        SCAN_FAILURES=$((SCAN_FAILURES + 1))
     fi
 }
 
-
-# Functions for each scan group
+# ====== Functions for each scan group ======
 host_discovery_scans() {
-    printf "${YELLOW}[+] Host Discovery ${RESET} ⬎\n"
-    echo
-
-    # Add markdown header in full output file for Host Discovery group
-    echo -e "\n\n# Host Discovery Scans\n" >> "$OUTPUT_FILE"
-
-    # Standard and advanced Nmap host discovery scans
-    run_scan "ARP Ping Scan" "Host Discovery" nmap -sn -PR "$TARGET" "$OUTPUT_FILE"
-    run_scan "UDP Ping Scan" "Host Discovery" sudo nmap -sn -PU "$TARGET" "$OUTPUT_FILE"
-    run_scan "ICMP ECHO Ping Scan" "Host Discovery" sudo nmap -sn -PE "$TARGET" "$OUTPUT_FILE"
-    run_scan "ICMP Timestamp Ping Scan" "Host Discovery" sudo nmap -sn -PP "$TARGET" "$OUTPUT_FILE"
-    run_scan "ICMP Address Mask Ping Scan" "Host Discovery" nmap -sn -PM "$TARGET" "$OUTPUT_FILE"
-    run_scan "TCP SYN Ping Scan" "Host Discovery" nmap -sn -PS "$TARGET" "$OUTPUT_FILE"
-    run_scan "TCP ACK Ping Scan" "Host Discovery" nmap -sn -PA "$TARGET" "$OUTPUT_FILE"
-    run_scan "IP Protocol Ping Scan" "Host Discovery" sudo nmap -sn -PO "$TARGET" "$OUTPUT_FILE"
-    run_scan "TCP ACK Ping Scan (Extended)" "Host Discovery" nmap -sn -PA '80,443,22' "$TARGET" "$OUTPUT_FILE"
-
-    # Advanced: Combine multiple probes and ports to bypass strict firewalls
-    run_scan "Combined Probes (ICMP, TCP, UDP, IP)" "Host Discovery" sudo nmap -sn -PE -PP -PM -PS21,22,23,25,80,443,3389 -PA21,22,23,25,80,443,3389 -PU53,67,123,161 -PO1,2,4 "$TARGET" "$OUTPUT_FILE"
-
-    # Local network ARP scan (cannot be blocked by firewalls)
-    INTERFACE=$(ip route | grep default | awk '{print $5}' | head -n1)
-    run_scan "ARP Scan (Local Network)" "Host Discovery" sudo arp-scan -I "$INTERFACE" "$TARGET" "$OUTPUT_FILE"
-
-    # Last resort: Skip host discovery, scan for open ports directly
-    run_scan "No Ping (Scan All Hosts)" "Host Discovery" nmap -Pn -p 80,443,22 "$TARGET" "$OUTPUT_FILE"
-
-    # Evasion: Fragmented packets and decoy scan (may bypass some IDS/IPS, but often blocked)
-    run_scan "Fragmented & Decoy Scan" "Host Discovery" nmap -f -D RND:10 -sn "$TARGET" "$OUTPUT_FILE"
+    printf '%b[+] Host Discovery %b ⬎\n\n' "$YELLOW" "$RESET"
+    run_scan "ARP Ping Scan" "Host Discovery" -sn -PR
+    run_scan "ICMP Echo Ping Scan" "Host Discovery" -sn -PE
+    run_scan "ICMP Timestamp Ping Scan" "Host Discovery" -sn -PP
+    run_scan "TCP SYN Ping Scan" "Host Discovery" -sn -PS22,80,443,445,3389
+    run_scan "TCP ACK Ping Scan" "Host Discovery" -sn -PA80,443
+    run_scan "UDP Ping Scan" "Host Discovery" -sn -PU53,123,161
+    run_scan "Combined Discovery Probes" "Host Discovery" -sn -PE -PS22,80,443,445,3389 -PA80,443 -PU53,123
+    run_scan "No-Ping Reachability Check" "Host Discovery" -Pn -p 22,80,443
 }
 
 port_service_discovery_scans() {
-    printf "${YELLOW}[+] Port & Service Discovery ${RESET} ⬎\n"
-    echo
-
-    # Add section header in full output file for Port & Service Discovery group
-    echo -e "\n\n# Port & Service Discovery Scans\n" >> "$OUTPUT_FILE"
-
-    run_scan "TCP Connect Scan" "Port Service" nmap -sT -vv "$TARGET" "$OUTPUT_FILE"
-    run_scan "Stealth Scan (Half-Open)" "Port Service" nmap -sS -vv "$TARGET" "$OUTPUT_FILE"
-    run_scan "Inverse TCP Flag Scan" "Port Service" nmap -sX -vv "$TARGET" "$OUTPUT_FILE"
-    run_scan "TCP Maimon Scan" "Port Service" nmap -sM -vv "$TARGET" "$OUTPUT_FILE"
-    run_scan "ACK Flag Probe Scan" "Port Service" nmap -sW -vv "$TARGET" "$OUTPUT_FILE"
-    run_scan "IDLE/IPID Header Scan" "Port Service" nmap -Pn -vv -p- -sI "$TARGET" "$OUTPUT_FILE"
-    run_scan "UDP Scan" "Port Service" nmap -sU -vv "$TARGET" "$OUTPUT_FILE"
-    run_scan "SCTP INIT Scan" "Port Service" nmap -sY -vv "$TARGET" "$OUTPUT_FILE"
-    run_scan "SSDP and List Scan" "Port Service" nmap -sL -vv "$TARGET" "$OUTPUT_FILE"
-    run_scan "IPv6 Scan" "Port Service" nmap -6 -vv "$TARGET" "$OUTPUT_FILE"
-    run_scan "Service Version Discovery" "Port Service" nmap -sV -vv "$TARGET" "$OUTPUT_FILE"
-
-    # New commands
-
-    run_scan "Top 1000 UDP Ports Scan" "Port Service" nmap -sU --top-ports 1000 "$TARGET" "$OUTPUT_FILE"
-    run_scan "All TCP and UDP Ports Scan" "Port Service" nmap -sS -sU -p- "$TARGET" "$OUTPUT_FILE"
-    run_scan "Aggressive Service Version Detection" "Port Service" nmap -sV -T5 --version-all "$TARGET" "$OUTPUT_FILE"
-    run_scan "HTTP Banner Grab with NSE" "Port Service" nmap -sV --script=banner -p 80,443 "$TARGET" "$OUTPUT_FILE"
-
-
+    printf '%b[+] Port & Service Discovery %b ⬎\n\n' "$YELLOW" "$RESET"
+    run_scan "TCP Connect Top 1000" "Port Service" -sT --top-ports 1000
+    run_scan "TCP SYN Top 1000" "Port Service" -sS --top-ports 1000
+    run_scan "TCP Service Version Detection" "Port Service" -sT -sV --version-light --top-ports 1000
+    run_scan "UDP Top 100" "Port Service" -sU --top-ports 100
+    run_scan "TCP and Selected UDP Services" "Port Service" -sS -sU -p T:22,53,80,111,139,443,445,3389,8080,U:53,67,123,161,500
+    run_scan "HTTP Banner Discovery" "Port Service" -sT -sV --script=banner -p 80,443,8080,8443
+    run_scan "Safe NSE Service Enumeration" "Port Service" -sT -sV --script=safe --top-ports 1000
 }
 
 advanced_scanning_techniques() {
-    echo -e "${YELLOW}[+] Advanced Scanning Techniques ${RESET} ⬎"
-    echo
-
-    # Add section header in full output file for Advanced Scanning Techniques group
-    echo -e "\n\n# Advanced Scanning Techniques\n" >> "$OUTPUT_FILE"
-
-    run_scan "SYN/FIN Scanning using IP Fragments" "Advanced" nmap -sS -T4 -A -f -vv "$TARGET" "$OUTPUT_FILE"
-    run_scan "Source Port Manipulation" "Advanced" nmap -g 80 "$TARGET" "$OUTPUT_FILE"
-    run_scan "IP Address Decoy Scan" "Advanced" nmap -D RND:10 "$TARGET" "$OUTPUT_FILE"
-    run_scan "MAC Address Spoofing Scan" "Advanced" nmap -sT -Pn -vv --spoof-mac 0 "$TARGET" "$OUTPUT_FILE"
-    run_scan "Randomizing Host Order and Sending Bad Checksums" "Advanced" nmap --randomize-hosts "$TARGET" "$OUTPUT_FILE"
-    run_scan "Bad checksum TCP, UDP, SCTP" "Advanced" nmap --badsum "$TARGET" "$OUTPUT_FILE"
-    run_scan "Custom Packet Size" "Advanced" nmap --mtu 24 "$TARGET" "$OUTPUT_FILE"
-
-    # New commands
-
-    run_scan "Timing Obfuscation with Scan Delay" "Advanced" nmap -sS --scan-delay 500ms "$TARGET" "$OUTPUT_FILE"
-    run_scan "Custom Data Length Packets" "Advanced" nmap --data-length 50 -sS "$TARGET" "$OUTPUT_FILE"
-    #run_scan "IPv6 Fragmentation Evasion" "Advanced" nmap -6 -f "$TARGET" "$OUTPUT_FILE"
-    run_scan "Proxy Scan" "Advanced" nmap --proxies http://127.0.0.1:8080 "$TARGET" "$OUTPUT_FILE"
-    run_scan "Paranoid Timing Scan (Slow)" "Advanced" nmap -sS -T0 "$TARGET" "$OUTPUT_FILE"
-
-    # Advance Commands - Enumeration
-
-    run_scan "Vulnerability Scan with NSE" "Vulnerability" nmap --script vuln "$TARGET" "$OUTPUT_FILE"
-    run_scan "Web Application Enumeration" "Vulnerability" nmap --script http-enum -p 80,443 "$TARGET" "$OUTPUT_FILE"
-    run_scan "SSL/TLS Cipher Enumeration" "Vulnerability" nmap --script ssl-enum-ciphers -p 443 "$TARGET" "$OUTPUT_FILE"
-
+    printf '%b[+] Advanced Scanning Techniques %b ⬎\n\n' "$YELLOW" "$RESET"
+    run_scan "TCP Service Version Intensity" "Advanced" -sT -sV --version-intensity 7 --top-ports 1000
+    run_scan "Default NSE Enumeration" "Advanced" -sT -sC --top-ports 1000
+    run_scan "HTTP Methods Enumeration" "Advanced" -sT --script=http-methods -p 80,443,8080,8443
+    run_scan "SSL TLS Cipher Enumeration" "Advanced" -sT --script=ssl-enum-ciphers -p 443,8443
+    run_scan "SMB Protocol Discovery" "Advanced" -sT --script=smb-os-discovery,smb-protocols -p 139,445
 }
 
 os_scanning() {
-    echo -e "${YELLOW}[+] OS Scanning ${RESET} ⬎"
-    echo
-
-    # Add section header in full output file for OS Scanning group
-    echo -e "\n\n# OS Scanning \n" >> "$OUTPUT_FILE"
-
-    run_scan "OS Detection" "OS Detection" nmap -O "$TARGET" "$OUTPUT_FILE"
-    run_scan "NSE smb-os-discovery Script" "OS Detection" nmap -sC --script smb-os-discovery "$TARGET" "$OUTPUT_FILE"
-    run_scan "NSE Default Scripts" "OS Detection" nmap -sC "$TARGET" "$OUTPUT_FILE"
-    run_scan "IPv6 OS Detection" "OS Detection" nmap -6 -O "$TARGET" "$OUTPUT_FILE"
-    run_scan "HTTP Methods Enumeration" "OS Detection" nmap --script http-methods -p 80,443 "$TARGET" "$OUTPUT_FILE"
+    printf '%b[+] OS Scanning %b ⬎\n\n' "$YELLOW" "$RESET"
+    run_scan "OS Detection" "OS Detection" -O
+    run_scan "SMB OS Discovery" "OS Detection" -sT --script=smb-os-discovery -p 139,445
 }
 
-# Prompt for user input
-echo
-echo -e "${YELLOW}[+] Required Information ⬎ ${RESET}"
-echo
+# ====== Main Input ======
+check_and_install_dependencies || exit 1
+printf '\n%b[+] Required Information ⬎%b\n\n' "$YELLOW" "$RESET"
+read -r -p 'Enter Target IP / Domain / CIDR: ' TARGET
+[[ -n "$TARGET" ]] || die 'No target provided.'
+MAX_HOSTS=256
+SCOPE_INPUT_FILE="$(mktemp)"; TARGETS_FILE="$(mktemp)"; SCOPE_MAP_FILE="$(mktemp)"
+trap 'rm -f -- "${SCOPE_INPUT_FILE:-}" "${TARGETS_FILE:-}" "${SCOPE_MAP_FILE:-}"' EXIT
+printf '%s\n' "$TARGET" > "$SCOPE_INPUT_FILE"
+validate_scope "$SCOPE_INPUT_FILE" "$TARGETS_FILE" "$SCOPE_MAP_FILE" "$MAX_HOSTS" || die 'Scope validation failed; no scan was started.'
+mapfile -t TARGETS < "$TARGETS_FILE"
+((${#TARGETS[@]} > 0)) || die 'No target addresses resolved.'
+TARGET_FAMILY="$(python3 -c 'import ipaddress,sys; print(ipaddress.ip_address(sys.argv[1]).version)' "${TARGETS[0]}")"
+TARGET_LABEL="$(printf '%s' "$TARGET" | tr -cs 'A-Za-z0-9._-' '_' | cut -c1-48)"
+init_output "$TARGET_LABEL"
+info "Validated ${#TARGETS[@]} target address(es)."
+info "Full output will be saved to: $OUTPUT_FILE"
 
-read -r -p "Enter Target IP / Domain Name : " TARGET
-
-if [ -z "$TARGET" ]; then
-    echo
-    echo -e "${RED}Error : No target provided - Exiting ..${RESET}"
-    exit 1
-fi
-
-# Remove user input for filename, generate output filename using domain name with _NATScan.md postfix
-FILENAME="${TARGET//./_}_NATScan"
-OUTPUT_FILE="$OUTPUT_DIR/${FILENAME}.md"
-
-# Check if output file exists and prompt for overwrite
-if [ -f "$OUTPUT_FILE" ]; then
-    read -r -p "Output file already exists , Overwrite ? (y/n) : " overwrite_choice
-    case "$overwrite_choice" in
-        [Yy]* ) ;;
-        * ) echo "Exiting without overwrite !"; exit 1;;
-    esac
-fi
-
-echo
-printf "${RESET}Full output will be saved to: %s${RESET}\n" "$OUTPUT_FILE"
-echo
-
+# ====== Main Menu ======
 while true; do
-    # User selection menu for scan groups
-    printf "${CYAN}Select Scan groups : ${RESET}\n"
-    printf "1. Host Discovery Scans\n2. Port & Service Discovery Scans\n3. Advanced Scanning Techniques\n4. OS Scanning\n5. Run All Scans\n0. Exit\n"
-    echo
-    read -r -p "Enter your choices (0-5) : " choices
-    echo
-
-    if [ "$choices" = "0" ]; then
-        printf "${RED}Exiting ..${RESET}\n\n"
-        break
-    fi
-
-    # Run selected scan groups
-    for choice in $choices; do
-        case $choice in
+    printf '\n%bSelect Scan groups:%b\n' "$CYAN" "$RESET"
+    printf '1. Host Discovery Scans\n2. Port & Service Discovery Scans\n3. Advanced Scanning Techniques\n4. OS Scanning\n5. Run All Scans\n0. Exit\n\n'
+    read -r -p 'Enter your choices (space-separated, 0-5): ' choices
+    [[ -n "$choices" ]] || continue
+    if [[ "$choices" == '0' ]]; then info 'Exiting.'; break; fi
+    IFS=' ,' read -r -a choice_array <<< "$choices"
+    for choice in "${choice_array[@]}"; do
+        case "$choice" in
             1) host_discovery_scans ;;
             2) port_service_discovery_scans ;;
             3) advanced_scanning_techniques ;;
             4) os_scanning ;;
-            5)
-                host_discovery_scans
-                port_service_discovery_scans
-                advanced_scanning_techniques
-                os_scanning
-                ;;
-            *)
-                echo -e "${RED}Invalid choice ! $choice${RESET}"
-                ;;
+            5) host_discovery_scans; port_service_discovery_scans; advanced_scanning_techniques; os_scanning ;;
+            *) warn "Invalid choice: $choice" ;;
         esac
     done
-
-    # Print completion message and output file info after all scans
-    echo
-    printf "${GREEN}Scan Completed at : %s${RESET}\n" "$(date '+%d-%m-%Y %H:%M:%S')"
-    printf "${GREEN}Full output saved in : %s${RESET}\n" "$OUTPUT_FILE"
-    echo
-    printf "${CYAN}Network scanning automation completed for : %s${RESET}\n" "$TARGET"
-    echo
+    printf '\n%bScan batch completed: %s%b\n' "$GREEN" "$(date '+%d-%m-%Y %H:%M:%S')" "$RESET"
+    printf '%bFull output saved in: %s%b\n' "$GREEN" "$OUTPUT_FILE" "$RESET"
 done
+printf '\n- Completed: %s\n- Scan failures: %s\n' "$(date -Is)" "$SCAN_FAILURES" >> "$OUTPUT_FILE"
+if (( SCAN_FAILURES > 0 )); then warn "NATScan completed with $SCAN_FAILURES scan/report failure(s). Review $RUN_LOG."; exit 2; fi
+ok "NATScan completed. Results: $RUN_DIR"

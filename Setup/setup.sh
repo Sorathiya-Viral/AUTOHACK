@@ -221,9 +221,18 @@ sync_assets() {
         fi
     fi
 
+    # if [[ -d "$ASSETS_DIR/Wallpapers" ]]; then
+    #     if [[ ! -d "$REAL_HOME/Pictures/myWall" ]] || [[ -z "$(find "$REAL_HOME/Pictures/myWall" -maxdepth 1 -type f 2>/dev/null)" ]]; then
+    #         need_wall_sync=true
+    #         echo "here i am"
+    #     fi
+    # fi
+
     if [[ -d "$ASSETS_DIR/Wallpapers" ]]; then
-        if [[ ! -d "$REAL_HOME/Pictures/myWall" ]] || [[ -z "$(find "$REAL_HOME/Pictures/myWall" -maxdepth 1 -type f 2>/dev/null)" ]]; then
-            need_wall_sync=true
+        mkdir -p "$REAL_HOME/Pictures/myWall"
+
+        if ! diff -qr "$ASSETS_DIR/Wallpapers" "$REAL_HOME/Pictures/myWall" >/dev/null 2>&1; then
+        need_wall_sync=true
         fi
     fi
 
@@ -234,9 +243,14 @@ sync_assets() {
         status_msg "DONE" "[Sync] Fonts synced to $REAL_HOME/.local/share/fonts"
     fi
 
+    # if [[ "$need_wall_sync" == true ]]; then
+    #     sudo -u "$REAL_USER" mkdir -p "$REAL_HOME/Pictures/myWall"
+    #     find "$ASSETS_DIR/Wallpapers" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" \) -print0 2>/dev/null | xargs -0 -I{} sudo -u "$REAL_USER" cp -n "{}" "$REAL_HOME/Pictures/myWall/" 2>/dev/null || true
+    #     status_msg "DONE" "[Sync] Wallpapers synced to $REAL_HOME/Pictures/myWall"
+    # fi
+
     if [[ "$need_wall_sync" == true ]]; then
-        sudo -u "$REAL_USER" mkdir -p "$REAL_HOME/Pictures/myWall"
-        find "$ASSETS_DIR/Wallpapers" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" \) -print0 2>/dev/null | xargs -0 -I{} sudo -u "$REAL_USER" cp -n "{}" "$REAL_HOME/Pictures/myWall/" 2>/dev/null || true
+        rsync -a --delete "$ASSETS_DIR/Wallpapers/" "$REAL_HOME/Pictures/myWall/"
         status_msg "DONE" "[Sync] Wallpapers synced to $REAL_HOME/Pictures/myWall"
     fi
 

@@ -2,7 +2,7 @@
 
 This private repository contains automation for ethical hacking workflows in a controlled lab environment.
 
-The goal is to reduce manual effort in common phases of an engagement (reconnaissance, enumeration, exploitation, post‑exploitation, and reporting) while keeping full operator control and visibility.
+The goal is to reduce manual effort in common phases of an engagement (reconnaissance, enumeration, reporting) while keeping full operator control and visibility.
 
 ## Goals
 
